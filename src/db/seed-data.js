@@ -142,7 +142,7 @@ export const UNIT_TYPES = [
   ],
 ];
 
-/** Demo log-ins listed in the README for the panel. Every other sample account uses its role's password. */
+/** Demo log-ins listed in the README. Every other sample account uses its role's password. */
 export const DEMO_PASSWORDS = {
   owner: 'owner1234',
   staff: 'staff1234',

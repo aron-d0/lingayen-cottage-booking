@@ -2,7 +2,7 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient, DEMO, startTestServer } from '../testing/testServer.js';
 
-// The panel's live test, automated: sign up a brand-new user, log in as
+// The first-visit path, automated: sign up a brand-new user, log in as
 // that user, and log in as the sample user of every role.
 
 let server;
@@ -15,21 +15,21 @@ describe('POST /api/auth/register', () => {
   test('201: creates a guest account and logs it in', async () => {
     const client = createClient(server.baseUrl);
     const result = await client.post('/api/auth/register', {
-      name: 'Panel Tester',
-      email: 'Panel.Tester@Example.com',
+      name: 'Ria Santos',
+      email: 'Ria.Santos@Example.com',
       phone: '0917 555 0101',
       password: 'lingayen2026',
     });
     assert.equal(result.status, 201);
     assert.equal(result.body.user.role, 'guest');
-    assert.equal(result.body.user.email, 'panel.tester@example.com'); // normalized
+    assert.equal(result.body.user.email, 'ria.santos@example.com'); // normalized
     assert.equal(result.body.user.phone, '09175550101');
     assert.equal(result.body.user.password_hash, undefined); // never sent to the browser
     assert.match(result.headers.get('set-cookie'), /baybay_session=.*HttpOnly/i);
 
     const me = await client.get('/api/auth/me');
     assert.equal(me.status, 200);
-    assert.equal(me.body.user.name, 'Panel Tester');
+    assert.equal(me.body.user.name, 'Ria Santos');
   });
 
   test('400: lists every invalid field', async () => {

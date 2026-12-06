@@ -240,7 +240,7 @@ audit_logs (id, actor_id → users, action, entity, entity_id, details JSON, cre
 
 The test suite (`test/seed.test.js`) checks that the sample data obeys the system's own rules: no overlapping stays, every confirmed booking has its down payment, every checked-out stay is fully paid, no booking exceeds its unit's capacity, all passwords hashed.
 
-**Test log-ins for the panel** (test accounts only):
+**Demo log-ins** (test accounts only):
 
 | Role                                   | Email               | Password    |
 | -------------------------------------- | ------------------- | ----------- |
@@ -271,7 +271,7 @@ npm test > docs/test-results.txt  # saved output: docs/test-results.txt
 | `test/booking-contract.test.js`            | The shared booking contract (also run against the AI-slop version)                                                                                                                            |
 | `test/seed.test.js`                        | Sample data counts and integrity                                                                                                                                                              |
 
-Each API test file starts the real app on a random port with a fresh in-memory database, and the internet is switched off, so tests never depend on outside services. The whole panel walkthrough (sign up, book, edit, pay, cancel, delete, check in/out, owner edits) was also run in real Chrome.
+Each API test file starts the real app on a random port with a fresh in-memory database, and the internet is switched off, so tests never depend on outside services. A full walkthrough (sign up, book, edit, pay, cancel, delete, check in/out, owner edits) was also run in real Chrome.
 
 ![Test results](docs/screenshots/test-results.png)
 
@@ -329,8 +329,6 @@ Every member can explain the final code in their own words; the design decisions
 | Aron Jay N. Dominguez (leader) | [@aron-d0](https://github.com/aron-d0)                   | Backend core: bookings, availability and pricing, payments (Xendit), deployment |
 | Mariphil A. Marigmen           | [@mariphilmarigmen](https://github.com/mariphilmarigmen) | External APIs (Nager.Date, Open-Meteo) and guest-facing pages                   |
 | Michael P. Esguerra            | [@MrPicklessssss](https://github.com/MrPicklessssss)     | Front desk and owner reports, CSV export, tests                                 |
-
-Work is done on feature branches and merged through pull requests reviewed by another member.
 
 ---
 

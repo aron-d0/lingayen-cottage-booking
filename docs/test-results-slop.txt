@@ -2,9 +2,9 @@
 > lingayen-cottage-booking@1.0.0 test:slop
 > node --test ai-slop/slop-contract.spec.js
 
-(node:2127) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/aron/Downloads/lingayen-cottage-booking/ai-slop/slop-contract.spec.js is not specified and it doesn't parse as CommonJS.
+(node:2127) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///…/lingayen-cottage-booking/ai-slop/slop-contract.spec.js is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
-To eliminate this warning, add "type": "module" to /Users/aron/Downloads/lingayen-cottage-booking/ai-slop/package.json.
+To eliminate this warning, add "type": "module" to …/lingayen-cottage-booking/ai-slop/package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
 ▶ booking contract: AI slop (unreviewed one-shot version)
   ✖ 1. a valid booking is created with 201 Created (41.755097ms)
@@ -35,7 +35,7 @@ test at testing/bookingContract.js:15:5
   
   200 !== 201
   
-      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:18:14)
+      at TestContext.<anonymous> (file:///…/lingayen-cottage-booking/testing/bookingContract.js:18:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1389:7)
       at async Promise.all (index 0)
@@ -55,7 +55,7 @@ test at testing/bookingContract.js:21:5
   
   200 !== 409
   
-      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:25:14)
+      at TestContext.<anonymous> (file:///…/lingayen-cottage-booking/testing/bookingContract.js:25:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1389:7)
       at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
@@ -79,7 +79,7 @@ test at testing/bookingContract.js:28:5
   -   409
     ]
   
-      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:32:14)
+      at TestContext.<anonymous> (file:///…/lingayen-cottage-booking/testing/bookingContract.js:32:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1389:7)
       at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
@@ -97,7 +97,7 @@ test at testing/bookingContract.js:35:5
   
   200 !== 400
   
-      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:38:14)
+      at TestContext.<anonymous> (file:///…/lingayen-cottage-booking/testing/bookingContract.js:38:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1389:7)
       at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
@@ -115,7 +115,7 @@ test at testing/bookingContract.js:41:5
   
   200 !== 400
   
-      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:44:14)
+      at TestContext.<anonymous> (file:///…/lingayen-cottage-booking/testing/bookingContract.js:44:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1389:7)
       at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
@@ -133,7 +133,7 @@ test at testing/bookingContract.js:47:5
   
   200 !== 400
   
-      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:51:14)
+      at TestContext.<anonymous> (file:///…/lingayen-cottage-booking/testing/bookingContract.js:51:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1389:7)
       at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
@@ -151,7 +151,7 @@ test at testing/bookingContract.js:54:5
   
   200 !== 400
   
-      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:57:14)
+      at TestContext.<anonymous> (file:///…/lingayen-cottage-booking/testing/bookingContract.js:57:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1389:7)
       at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
@@ -166,7 +166,7 @@ test at testing/bookingContract.js:54:5
 test at testing/bookingContract.js:66:5
 ✖ 9. a price sent by the browser is ignored; the server computes it (3.622492ms)
   AssertionError [ERR_ASSERTION]: expected the server's price, got 1
-      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:79:14)
+      at TestContext.<anonymous> (file:///…/lingayen-cottage-booking/testing/bookingContract.js:79:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1389:7)
       at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
@@ -186,7 +186,7 @@ test at testing/bookingContract.js:82:5
   + 'undefined'
   - 'string'
   
-      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:85:14)
+      at TestContext.<anonymous> (file:///…/lingayen-cottage-booking/testing/bookingContract.js:85:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1389:7)
       at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {

@@ -5,7 +5,7 @@ import { all, get } from '../src/db/client.js';
 import { seedDatabase } from '../src/db/seed.js';
 
 // The sample data has to be believable AND obey the system's own rules,
-// because the panel will log in and look at it. These checks guard the
+// because it is what every new install starts with. These checks guard the
 // seed script the same way the other tests guard the app.
 
 let server;
