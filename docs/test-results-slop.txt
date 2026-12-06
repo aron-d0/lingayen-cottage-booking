@@ -1,0 +1,199 @@
+
+> lingayen-cottage-booking@1.0.0 test:slop
+> node --test ai-slop/slop-contract.spec.js
+
+(node:2127) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/aron/Downloads/lingayen-cottage-booking/ai-slop/slop-contract.spec.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/aron/Downloads/lingayen-cottage-booking/ai-slop/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+▶ booking contract: AI slop (unreviewed one-shot version)
+  ✖ 1. a valid booking is created with 201 Created (41.755097ms)
+  ✖ 2. the same unit cannot be double-booked for overlapping nights (409) (10.714175ms)
+  ✖ 3. two simultaneous requests for the same nights: only one succeeds (10.12618ms)
+  ✖ 4. check-out before check-in is rejected (400) (3.220675ms)
+  ✖ 5. a check-in date in the past is rejected (400) (3.946511ms)
+  ✖ 6. an impossible date like Feb 31 is rejected (400) (3.619558ms)
+  ✖ 7. more guests than the unit holds is rejected (400) (3.931754ms)
+  ✔ 8. missing fields are rejected (400) (3.618331ms)
+  ✖ 9. a price sent by the browser is ignored; the server computes it (3.622492ms)
+  ✖ 10. errors use one JSON shape: { "error": "message" } (3.107483ms)
+✖ booking contract: AI slop (unreviewed one-shot version) (213.895414ms)
+ℹ tests 10
+ℹ suites 1
+ℹ pass 1
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 361.666862
+
+✖ failing tests:
+
+test at testing/bookingContract.js:15:5
+✖ 1. a valid booking is created with 201 Created (41.755097ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 201
+  
+      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:18:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1869:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at testing/bookingContract.js:21:5
+✖ 2. the same unit cannot be double-booked for overlapping nights (409) (10.714175ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 409
+  
+      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:25:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at testing/bookingContract.js:28:5
+✖ 3. two simultaneous requests for the same nights: only one succeeds (10.12618ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   200,
+  +   200
+  -   201,
+  -   409
+    ]
+  
+      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:32:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 200, 200 ],
+    expected: [ 201, 409 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at testing/bookingContract.js:35:5
+✖ 4. check-out before check-in is rejected (400) (3.220675ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 400
+  
+      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:38:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at testing/bookingContract.js:41:5
+✖ 5. a check-in date in the past is rejected (400) (3.946511ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 400
+  
+      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:44:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at testing/bookingContract.js:47:5
+✖ 6. an impossible date like Feb 31 is rejected (400) (3.619558ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 400
+  
+      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:51:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at testing/bookingContract.js:54:5
+✖ 7. more guests than the unit holds is rejected (400) (3.931754ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 400
+  
+      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:57:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at testing/bookingContract.js:66:5
+✖ 9. a price sent by the browser is ignored; the server computes it (3.622492ms)
+  AssertionError [ERR_ASSERTION]: expected the server's price, got 1
+      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:79:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at testing/bookingContract.js:82:5
+✖ 10. errors use one JSON shape: { "error": "message" } (3.107483ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'undefined'
+  - 'string'
+  
+      at TestContext.<anonymous> (file:///Users/aron/Downloads/lingayen-cottage-booking/testing/bookingContract.js:85:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'string',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

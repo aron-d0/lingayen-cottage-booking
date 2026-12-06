@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>System architecture · Baybay Lingayen</title>
+    <!-- Relative links: this page works opened straight from the repository (docs/) and inside the app (/architecture). -->
+    <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="architecture.css" />
+    <script src="architecture.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap">
+        <p class="eyebrow">ELEC3 Case Study CS-22 · Group 13 · Pangasinan State University</p>
+        <h1>Baybay: Beach Resort Cottage Reservation System</h1>
+        <p class="summary">
+          Resorts along Lingayen beach take cottage bookings through chat messages, which leads to double bookings on weekends and holidays. Baybay
+          replaces the chat thread with one booking system: guests see live availability and the exact holiday-aware price, reserve a cottage or room,
+          and confirm it with a 30% down payment online. The front desk checks guests in and out and collects balances. The owner sees occupancy and
+          income. A cottage can never be booked twice for the same night, because the overlap check and the insert happen in one database statement.
+        </p>
+        <div class="legend" aria-label="Status legend">
+          <span class="status live">Live: built and running</span>
+          <span class="status inactive">Inactive: set up, not switched on</span>
+          <span class="status simulated">Simulated: stand-in for a real service</span>
+          <span class="status planned">Planned: not built yet</span>
+        </div>
+        <button type="button" class="theme" id="theme-toggle">Dark mode</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <h2>Layered architecture</h2>
+
+      <section class="layer">
+        <h3><span class="n">1</span> Users</h3>
+        <div class="boxes">
+          <div class="box live">
+            <strong>Guests</strong><span>Phone or laptop browser. Search, book, pay the down payment, change or cancel.</span>
+          </div>
+          <div class="box live">
+            <strong>Front desk staff</strong><span>Today's arrivals and departures, check-in and check-out, record cash/GCash payments.</span>
+          </div>
+          <div class="box live">
+            <strong>Resort owner</strong><span>Occupancy and income reports, CSV export, cottage catalog, staff accounts.</span>
+          </div>
+        </div>
+      </section>
+      <div class="connector">HTTPS · browser requests</div>
+
+      <section class="layer">
+        <h3><span class="n">2</span> Hosting and delivery</h3>
+        <div class="boxes">
+          <div class="box live">
+            <strong>Railway web service</strong
+            ><span>Node.js 22+, start command <code>npm start</code> (prestart runs npm install). Railway's HTTPS domain.</span>
+          </div>
+          <div class="box live">
+            <strong>Railway volume</strong
+            ><span>Persistent disk mounted at <code>/data</code>; holds the SQLite file so data survives redeploys.</span>
+          </div>
+          <div class="box live">
+            <strong>GitHub repository</strong><span>Source of truth. Railway deploys from the <code>main</code> branch.</span>
+          </div>
+        </div>
+      </section>
+      <div class="connector">HTTPS · HTML, CSS, JS files · JSON</div>
+
+      <section class="layer">
+        <h3><span class="n">3</span> Frontend</h3>
+        <div class="boxes">
+          <div class="box live">
+            <strong>Guest pages</strong
+            ><span
+              ><code>/</code> search · <code>/unit</code> calendar and quote · <code>/register</code> · <code>/login</code> · <code>/bookings</code> ·
+              <code>/booking</code></span
+            >
+          </div>
+          <div class="box live">
+            <strong>Staff and owner pages</strong><span><code>/desk</code> front desk · <code>/owner</code> reports, units, accounts</span>
+          </div>
+          <div class="box live">
+            <strong>UI layer</strong
+            ><span
+              >Plain HTML + ES-module JavaScript, no framework. Custom CSS design system, light and dark mode, self-hosted fonts (Archivo for
+              headings, Atkinson Hyperlegible Next for text).</span
+            >
+          </div>
+          <div class="box simulated">
+            <strong>Simulated checkout</strong><span><code>/pay/simulated</code>: used only when no Xendit keys are set.</span>
+          </div>
+        </div>
+      </section>
+      <div class="connector">fetch() · JSON · httpOnly session cookie</div>
+
+      <section class="layer">
+        <h3><span class="n">4</span> Backend: Express 5 (src/)</h3>
+        <div class="boxes">
+          <div class="box live wide">
+            <strong>Middleware, in order</strong>
+            <span
+              >helmet (security headers, CSP) → requestLogger (custom) → express.json → sanitizeBody (custom) → static files → loadUser (session) →
+              per route: authLimiter (express-rate-limit) · requireAuth / requireRole · validate → controller → notFound → errorHandler</span
+            >
+          </div>
+          <div class="box live">
+            <strong>Routes</strong
+            ><span
+              ><code>/api/auth</code> · <code>/api/units</code> · <code>/api/bookings</code> · <code>/api/payments</code> ·
+              <code>/api/reports</code> · <code>/api/users</code> · <code>/api/health</code> · <code>/api/holidays</code> ·
+              <code>/api/weather</code></span
+            >
+          </div>
+          <div class="box live">
+            <strong>Services</strong
+            ><span
+              >bookingService · availability · pricing · bookingRules (status workflow) · paymentService · reportService · userService ·
+              unitService</span
+            >
+          </div>
+          <div class="box live">
+            <strong>Integrations</strong><span>holidays (Nager.Date) · weather (Open-Meteo) · xendit. Each with a timeout, cache and fallback.</span>
+          </div>
+          <div class="box live">
+            <strong>Events</strong
+            ><span>Node EventEmitter: booking and payment events → audit_logs table + <code>logs/bookings.log</code> (fs.appendFile callback).</span>
+          </div>
+        </div>
+      </section>
+      <div class="connector">SQL · @libsql/client (async, parameterized queries)</div>
+
+      <section class="layer">
+        <h3><span class="n">5</span> Data</h3>
+        <div class="boxes">
+          <div class="box live">
+            <strong>SQLite tables</strong
+            ><span
+              >users · sessions · units · bookings · payments · audit_logs. CHECK constraints and foreign keys enforce statuses, roles and check-out
+              after check-in.</span
+            >
+          </div>
+          <div class="box live">
+            <strong>Files</strong><span><code>logs/access.log</code> · <code>logs/bookings.log</code> · <code>exports/bookings_*.csv</code></span>
+          </div>
+          <div class="box live">
+            <strong>Sample data</strong
+            ><span
+              ><code>npm run seed</code>: 22 accounts per role, 22 units, 150 bookings, 170+ payments. Auto-loaded when the database is empty.</span
+            >
+          </div>
+        </div>
+      </section>
+      <div class="connector">HTTPS · JSON · called from the server only (keys never reach the browser)</div>
+
+      <section class="layer">
+        <h3><span class="n">6</span> External APIs and payment provider</h3>
+        <div class="boxes">
+          <div class="box live">
+            <strong>Nager.Date</strong><span>Philippine public holidays → +30% holiday rate. Cached 12 h; fixed-date fallback if down.</span>
+          </div>
+          <div class="box live">
+            <strong>Open-Meteo</strong><span>7-day Lingayen beach forecast. Cached 30 min; last good forecast if down.</span>
+          </div>
+          <div class="box inactive" id="xendit-box">
+            <strong>Xendit (test mode)</strong
+            ><span
+              >Hosted checkout for GCash, Maya, QR Ph, cards. Webhook verified with x-callback-token, then the invoice is re-checked with Xendit.
+              Inactive until test keys are set; then Live.</span
+            >
+          </div>
+          <div class="box planned"><strong>Email or SMS confirmations</strong><span>Booking and reminder messages to guests.</span></div>
+        </div>
+      </section>
+
+      <h2>Build and deployment pipeline</h2>
+      <ol class="pipeline">
+        <li class="live">
+          <strong>Local development</strong
+          ><span><code>npm run dev</code> (node --watch, .env) · <code>npm test</code> (node:test) · <code>npm run seed</code></span>
+        </li>
+        <li class="live">
+          <strong>GitHub</strong><span>Feature branch per member → pull request → review → merge to <code>dev</code> → <code>main</code></span>
+        </li>
+        <li class="live">
+          <strong>Railway build</strong><span>Detects Node, runs <code>npm start</code>; env vars from .env.example set in Railway</span>
+        </li>
+        <li class="live"><strong>Live URL</strong><span>Railway HTTPS domain; seeds itself on first start</span></li>
+      </ol>
+
+      <h2>Key runtime flows</h2>
+      <div class="flows">
+        <section class="flow">
+          <h3>A. Booking a cottage</h3>
+          <ol>
+            <li>Guest picks dates on <code>/</code>; the page calls <code>GET /api/units/search</code>.</li>
+            <li>
+              <code>searchStays()</code> loads holidays once (Nager.Date, cached), prices every unit with <code>quoteStay()</code> and marks taken
+              ones using <code>getBookedRanges()</code>.
+            </li>
+            <li>On <code>/unit</code> the guest presses Book: <code>POST /api/bookings</code> with unit, dates, guests. No price is sent.</li>
+            <li>Middleware: loadUser → requireAuth → validate (types, real dates).</li>
+            <li>
+              <code>createBooking()</code> checks dates, capacity and availability, then runs ONE SQL statement:
+              <em>INSERT … WHERE NOT EXISTS (overlapping booking)</em>.
+            </li>
+            <li>0 rows inserted → <strong>409</strong> "already booked". 1 row → status <code>pending</code>, 24-hour hold, <strong>201</strong>.</li>
+            <li>A <code>booking.created</code> event writes the audit log; the guest is sent to the booking page.</li>
+          </ol>
+        </section>
+        <section class="flow">
+          <h3>B. Paying the down payment (Xendit test mode)</h3>
+          <ol>
+            <li>Guest presses "Pay down payment online": <code>POST /api/bookings/:id/checkout</code>.</li>
+            <li>The server reads the amount due from the database and creates a Xendit invoice; a <code>pending</code> payment row is saved.</li>
+            <li>The browser goes to Xendit's hosted checkout; card and e-wallet details never touch our server.</li>
+            <li>Xendit calls <code>POST /api/payments/xendit/webhook</code>. The <code>x-callback-token</code> header is checked (401 if wrong).</li>
+            <li>
+              The server asks Xendit for the invoice itself; only if Xendit says PAID and the amount matches is the payment marked <code>paid</code>,
+              exactly once.
+            </li>
+            <li><code>confirmIfDownPaymentCovered()</code> moves the booking from <code>pending</code> to <code>confirmed</code>.</li>
+            <li>
+              When the guest returns, <code>POST /api/payments/:id/sync</code> re-checks with Xendit too (works even where webhooks can't reach, like
+              localhost).
+            </li>
+          </ol>
+        </section>
+        <section class="flow">
+          <h3>C. Arrival and check-out at the front desk</h3>
+          <ol>
+            <li>Staff open <code>/desk</code>: <code>GET /api/reports/today</code> lists arrivals, departures and in-house guests.</li>
+            <li>Check in: <code>PATCH /api/bookings/:id/status</code> <code>{ "status": "checked_in" }</code>.</li>
+            <li><code>assertCanTransition()</code> checks the TRANSITIONS table and the rules: confirmed only, on or after the check-in date.</li>
+            <li>The balance is recorded with <code>POST /api/bookings/:id/payments</code> (cash, GCash or bank transfer).</li>
+            <li>
+              Check out is refused with 409 until the balance is zero, then the booking becomes <code>checked_out</code> and counts in occupancy and
+              income reports.
+            </li>
+          </ol>
+        </section>
+      </div>
+
+      <h2>Legend and what is not built yet</h2>
+      <div class="notbuilt">
+        <p>
+          <span class="status live">Live</span> works on the deployed system today. <span class="status inactive">Inactive</span> is configured but
+          switched off. <span class="status simulated">Simulated</span> stands in for a real service. <span class="status planned">Planned</span> is
+          not built.
+        </p>
+        <ul>
+          <li><strong>Email or SMS confirmations</strong> (Planned): guests currently see everything on their booking page.</li>
+          <li>
+            <strong>Walk-in bookings from the front-desk screen</strong> (Planned UI): the API already accepts <code>guestId</code> from staff; the
+            desk page does not have a form for it yet.
+          </li>
+          <li><strong>Refunds through the payment provider</strong> (Planned): cancellations after payment are refunded at the front desk.</li>
+          <li><strong>Unit photos</strong> (Planned): line drawings are used until the resort supplies its own photos.</li>
+        </ul>
+      </div>
+    </main>
+
+    <footer class="wrap foot">
+      <p>Baybay · ELEC3 Node.js case study · <a href="/">Open the system</a> · <a href="/compare">AI slop vs. engineered</a></p>
+    </footer>
+  </body>
+</html>
