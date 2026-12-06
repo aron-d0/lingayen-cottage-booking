@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Paradise Beach Resort</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Poppins', Arial, sans-serif; background: #f5f5f5; min-width: 1200px; }
+    .hero {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      height: 600px; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; text-align: center;
+    }
+    .hero h1 { font-size: 64px; margin-bottom: 20px; }
+    .hero p { font-size: 24px; opacity: 0.9; margin-bottom: 30px; }
+    .btn { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px 40px; border: none; border-radius: 50px; font-size: 18px; cursor: pointer; box-shadow: 0 10px 30px rgba(102,126,234,0.4); }
+    .btn:hover { transform: translateY(-3px); }
+    .container { width: 1200px; margin: 0 auto; padding: 60px 0; }
+    .section-title { text-align: center; font-size: 42px; margin-bottom: 50px; color: #333; }
+    .cottages { display: flex; gap: 30px; }
+    .card { background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.1); width: 380px; }
+    .card img { width: 100%; height: 250px; object-fit: cover; }
+    .card-body { padding: 25px; }
+    .card h3 { font-size: 24px; color: #333; }
+    .price { font-size: 28px; color: #764ba2; font-weight: bold; margin: 10px 0; }
+    .features { display: flex; gap: 30px; justify-content: center; }
+    .feature { text-align: center; width: 250px; }
+    .feature .icon { font-size: 50px; }
+    .booking-form { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+    .booking-form input, .booking-form select { width: 100%; padding: 15px; margin-bottom: 20px; border: 2px solid #eee; border-radius: 10px; color: #bbb; }
+    .testimonial { background: white; padding: 30px; border-radius: 20px; margin-bottom: 20px; font-style: italic; color: #999; }
+    footer { background: #333; color: #777; text-align: center; padding: 30px; }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <h1>🌴 Welcome to Paradise 🌴</h1>
+    <p>Experience the ultimate beach getaway at our luxurious resort</p>
+    <button class="btn" onclick="document.getElementById('book').scrollIntoView()">Book Now ✨</button>
+  </div>
+
+  <div class="container">
+    <h2 class="section-title">✨ Why Choose Us? ✨</h2>
+    <div class="features">
+      <div class="feature"><div class="icon">🏖️</div><h3>Beautiful Beach</h3><p>Crystal clear waters and white sand</p></div>
+      <div class="feature"><div class="icon">🍹</div><h3>Amazing Food</h3><p>World-class cuisine and drinks</p></div>
+      <div class="feature"><div class="icon">⭐</div><h3>5-Star Service</h3><p>Our staff is here for you 24/7</p></div>
+    </div>
+  </div>
+
+  <div class="container">
+    <h2 class="section-title">Our Cottages</h2>
+    <div class="cottages" id="cottages"></div>
+  </div>
+
+  <div class="container" id="book">
+    <h2 class="section-title">Book Your Stay</h2>
+    <div class="booking-form">
+      <input type="text" id="name" placeholder="Your Name">
+      <select id="cottage"></select>
+      <input type="text" id="checkIn" placeholder="Check-in Date">
+      <input type="text" id="checkOut" placeholder="Check-out Date">
+      <input type="number" id="guests" placeholder="Number of Guests">
+      <button class="btn" onclick="bookNow()">Confirm Booking 🎉</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <h2 class="section-title">What Our Guests Say</h2>
+    <div class="testimonial">"Best vacation ever! The cottages were amazing and the staff was so friendly!" - John D.</div>
+    <div class="testimonial">"Absolutely stunning views. Will definitely come back!" - Sarah M.</div>
+    <div class="testimonial">"Lorem ipsum dolor sit amet, consectetur adipiscing elit." - Guest</div>
+  </div>
+
+  <footer>© 2024 Paradise Beach Resort. All rights reserved.</footer>
+
+  <script>
+    let cottages = [];
+    fetch('/api/cottages').then(res => res.json()).then(data => {
+      cottages = data;
+      document.getElementById('cottages').innerHTML = data.map(c => `
+        <div class="card">
+          <img src="${c.image}">
+          <div class="card-body">
+            <h3>${c.name}</h3>
+            <div class="price">₱${c.price}/night</div>
+            <button class="btn">View Details</button>
+          </div>
+        </div>`).join('');
+      document.getElementById('cottage').innerHTML = data.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    });
+
+    function bookNow() {
+      const cottage = cottages.find(c => c.id == document.getElementById('cottage').value);
+      const nights = 1;
+      fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('name').value,
+          cottageId: cottage.id,
+          checkIn: document.getElementById('checkIn').value,
+          checkOut: document.getElementById('checkOut').value,
+          guests: document.getElementById('guests').value,
+          totalPrice: cottage.price * nights
+        })
+      }).then(res => res.json()).then(data => {
+        alert(data.message);
+      });
+    }
+  </script>
+</body>
+</html>
