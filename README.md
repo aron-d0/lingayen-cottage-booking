@@ -2,7 +2,7 @@
 
 Cottage and room bookings for a Lingayen beach resort, with live availability, holiday-aware prices, test-mode down payments, and no double bookings.
 
-**Live system:** https://baybay-production.up.railway.app · **Architecture:** [[`/architecture`](https://baybay-production.up.railway.app/architecture) ([docs/architecture.html](docs/architecture.html)) · **AI slop vs. engineered:** [`/compare`](https://baybay-production.up.railway.app/compare)
+**Live system:** https://baybay-production.up.railway.app · **Architecture:** [`/architecture`](https://baybay-production.up.railway.app/architecture) ([docs/architecture.html](docs/architecture.html)) · **AI slop vs. engineered:** [`/compare`](https://baybay-production.up.railway.app/compare)
 
 ![Node.js 22+](https://img.shields.io/badge/node-%3E%3D22-2b7448) ![Express 5](https://img.shields.io/badge/express-5-0e6b6a) ![Tests: 209 passing](https://img.shields.io/badge/tests-209%20passing-2b7448) ![Payments: test mode](https://img.shields.io/badge/payments-test%20mode-8f5d0c)
 
