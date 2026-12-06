@@ -1,0 +1,32 @@
+{
+  "name": "lingayen-cottage-booking",
+  "version": "1.0.0",
+  "description": "Baybay: cottage and room reservations for a Lingayen beach resort, with double-booking protection, holiday-aware pricing and test-mode down payments.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "prestart": "npm install",
+    "start": "node src/server.js",
+    "dev": "node --watch --env-file=.env src/server.js",
+    "test": "node --test",
+    "test:slop": "node --test ai-slop/slop-contract.spec.js",
+    "seed": "node src/db/seed.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.0",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
+    "@libsql/client": "^0.18.0",
+    "bcryptjs": "^3.0.3",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2"
+  }
+}

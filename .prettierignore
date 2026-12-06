@@ -1,0 +1,6 @@
+node_modules
+data
+logs
+exports
+package-lock.json
+ai-slop
