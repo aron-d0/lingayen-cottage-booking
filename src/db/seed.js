@@ -108,19 +108,24 @@ function planBookings(random, units, guestIds, today) {
   const plans = [];
 
   // A few guaranteed scenarios first, so the demo always has them.
+  // `nights` is days of use for a cottage and nights for a room.
   const scripted = [
-    { offset: 0, nights: 2, status: 'confirmed' }, // arriving today
-    { offset: 0, nights: 1, status: 'pending' }, // arriving today, not yet paid
-    { offset: -1, nights: 3, status: 'checked_in' }, // in-house
-    { offset: -2, nights: 2, status: 'checked_in' }, // checking out today
-    { offset: -1, nights: 2, status: 'checked_in' },
+    { kind: 'cottage', offset: 0, nights: 1, status: 'confirmed' }, // day trip today
+    { kind: 'room', offset: 0, nights: 2, status: 'pending' }, // arriving today, not yet paid
+    { kind: 'room', offset: -1, nights: 3, status: 'checked_in' }, // in-house
+    { kind: 'room', offset: -2, nights: 2, status: 'checked_in' }, // checking out today by noon
+    { kind: 'cottage', offset: -1, nights: 2, status: 'checked_in' }, // 2nd of 2 beach days: leaves at 5 PM
   ];
 
   let attempts = 0;
   while (plans.length < BOOKING_TARGET && attempts < 5000) {
     attempts += 1;
     const script = scripted[plans.length];
-    const unitIndex = Math.floor(random() * units.length);
+    let unitIndex = Math.floor(random() * units.length);
+    if (script && units[unitIndex].kind !== script.kind) {
+      unitIndex = units.findIndex((candidate, index) => candidate.kind === script.kind && index >= unitIndex);
+      if (unitIndex === -1) unitIndex = units.findIndex((candidate) => candidate.kind === script.kind);
+    }
     const unit = units[unitIndex];
     let offset = script ? script.offset : Math.floor(random() * 75) - 40; // 40 days back to 35 ahead
     // Beach demand is weekend-heavy (the reason weekend pricing exists), so

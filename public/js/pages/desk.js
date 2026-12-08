@@ -66,7 +66,7 @@ function miniList(title, bookings, emptyText, amountKey) {
                 {},
                 h('a', { href: `/booking?id=${booking.id}` }, `${booking.unit.code} · ${booking.guest.name}`),
                 h('br'),
-                h('small', {}, `${booking.reference} · ${stayRange(booking.checkIn, booking.checkOut)}`),
+                h('small', {}, `${booking.reference} · ${stayRange(booking.checkIn, booking.checkOut, booking.unit.kind)}`),
               ),
               h('span', { class: 'nowrap' }, amountKey(booking)),
             ),
@@ -86,7 +86,8 @@ async function loadBoard() {
       booking.balance > 0 ? h('span', { class: 'money money-due' }, `${peso(booking.balance)} due`) : statusBadge('paid', 'Paid');
     board.replaceChildren(
       miniList('Arriving today', data.arrivals, 'No arrivals today.', (booking) => statusBadge(booking.status, booking.statusLabel)),
-      miniList('Checking out', data.departures, 'No check-outs due.', due),
+      // Rooms leave by 12 noon; day-use cottages at 5 PM on their last day.
+      miniList('Checking out today', data.departures, 'No check-outs due.', due),
       miniList('In-house now', data.inHouse, 'Nobody checked in.', due),
     );
   } catch (error) {
@@ -135,7 +136,7 @@ async function loadTable() {
                 h('td', { 'data-label': 'Reference' }, h('a', { href: `/booking?id=${booking.id}` }, booking.reference)),
                 h('td', { 'data-label': 'Unit' }, `${booking.unit.code} ${booking.unit.name}`),
                 h('td', { 'data-label': 'Guest' }, booking.guest.name),
-                h('td', { 'data-label': 'Stay', class: 'nowrap' }, stayRange(booking.checkIn, booking.checkOut)),
+                h('td', { 'data-label': 'Stay', class: 'nowrap' }, stayRange(booking.checkIn, booking.checkOut, booking.unit.kind)),
                 h('td', { 'data-label': 'Status' }, statusBadge(booking.status, booking.statusLabel)),
                 h('td', { class: 'num', 'data-label': 'Total' }, peso(booking.totalAmount)),
                 isClosed(booking)

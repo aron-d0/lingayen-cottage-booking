@@ -9,8 +9,9 @@ import { toBookingDto } from './bookingService.js';
 // actually received), over any date range.
 //
 // Occupancy counts only real stays (confirmed, checked in, checked out),
-// night by night, clipped to the report window. A 3-night stay starting
-// the day before the window counts 2 nights, not 3.
+// date by date, clipped to the report window: each cottage day of use and
+// each room night is one "unit-date". A 3-night stay starting the day
+// before the window counts 2 nights, not 3.
 
 const EXPORT_DIR = path.join(process.cwd(), 'exports');
 
@@ -108,7 +109,12 @@ export async function getSummary(db, { from, to }) {
   };
 }
 
-/** Front desk "today" board: who arrives, who leaves, who is in-house. */
+/**
+ * Front desk "today" board: who arrives, who leaves, who is in-house.
+ * A room's guest leaves on the check-out date (by 12 noon). A day-use
+ * cottage's guest leaves at 5 PM on the last day of use, the day before the
+ * stored check-out date, so cottages count as "checking out" one day earlier.
+ */
 export async function getToday(db, today = todayInManila()) {
   const select = `
     SELECT b.*, u.code AS unit_code, u.name AS unit_name, u.kind AS unit_kind, u.capacity AS unit_capacity,
@@ -117,7 +123,13 @@ export async function getToday(db, today = todayInManila()) {
       FROM bookings b JOIN units u ON u.id = b.unit_id JOIN users g ON g.id = b.guest_id`;
   const [arrivals, departures, inHouse] = await Promise.all([
     all(db, `${select} WHERE b.check_in = ? AND b.status IN ('pending', 'confirmed') ORDER BY u.code`, [today]),
-    all(db, `${select} WHERE b.check_out <= ? AND b.status = 'checked_in' ORDER BY b.check_out, u.code`, [today]),
+    all(
+      db,
+      `${select} WHERE b.status = 'checked_in'
+         AND ((u.kind = 'room' AND b.check_out <= ?) OR (u.kind = 'cottage' AND b.check_out <= ?))
+       ORDER BY b.check_out, u.code`,
+      [today, addDays(today, 1)],
+    ),
     all(db, `${select} WHERE b.status = 'checked_in' ORDER BY u.code`),
   ]);
   const { awaiting } = await get(db, "SELECT COUNT(*) AS awaiting FROM bookings WHERE status = 'pending'");
@@ -152,7 +164,7 @@ export async function exportBookingsCsv(db, { from, to }) {
   const rows = await all(
     db,
     `SELECT b.reference, b.status, b.check_in, b.check_out, b.nights, b.guests, b.total_amount, b.down_payment,
-            u.code AS unit_code, u.name AS unit_name, g.name AS guest_name, g.email AS guest_email,
+            u.code AS unit_code, u.name AS unit_name, u.kind AS unit_kind, g.name AS guest_name, g.email AS guest_email,
             COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.booking_id = b.id AND p.status = 'paid'), 0) AS amount_paid
        FROM bookings b JOIN units u ON u.id = b.unit_id JOIN users g ON g.id = b.guest_id
       WHERE b.check_in < ? AND ? < b.check_out
@@ -166,9 +178,10 @@ export async function exportBookingsCsv(db, { from, to }) {
     'Unit',
     'Guest',
     'Email',
-    'Check-in',
-    'Check-out',
-    'Nights',
+    'Type',
+    'First day',
+    'Check-out date',
+    'Days or nights',
     'Guests',
     'Total (PHP)',
     'Paid (PHP)',
@@ -182,9 +195,11 @@ export async function exportBookingsCsv(db, { from, to }) {
       `${row.unit_code} ${row.unit_name}`,
       row.guest_name,
       row.guest_email,
+      row.unit_kind === 'cottage' ? 'Day use (8 AM-5 PM)' : 'Overnight',
       row.check_in,
-      row.check_out,
-      row.nights,
+      // A cottage guest leaves at 5 PM on the last day of use; a room guest by noon on the check-out date.
+      row.unit_kind === 'cottage' ? addDays(row.check_out, -1) : row.check_out,
+      `${row.nights} ${row.unit_kind === 'cottage' ? 'day' : 'night'}${row.nights === 1 ? '' : 's'}`,
       row.guests,
       row.total_amount,
       row.amount_paid,

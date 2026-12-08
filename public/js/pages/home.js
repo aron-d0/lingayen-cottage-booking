@@ -14,6 +14,8 @@ import {
   showFormErrors,
   clearFormErrors,
   showLoading,
+  STAY,
+  stayInputs,
   stayRange,
   todayManila,
   withBusy,
@@ -26,7 +28,7 @@ const user = await initPage();
 const main = $('main');
 const today = todayManila();
 
-/** Default dates: the coming Saturday, one night: the most common request. */
+/** Default: the coming Saturday, one day at a cottage: the most common request. */
 function nextSaturday() {
   const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
   return addDays(today, (6 - weekday + 7) % 7 || 7);
@@ -37,32 +39,33 @@ const initial = {
   checkIn: url.get('checkIn') ?? nextSaturday(),
   checkOut: url.get('checkOut') ?? addDays(url.get('checkIn') ?? nextSaturday(), 1),
   guests: url.get('guests') ?? '4',
-  kind: url.get('kind') ?? '',
+  kind: url.get('kind') === 'room' ? 'room' : 'cottage',
 };
 
-const checkIn = h('input', { type: 'date', name: 'checkIn', value: initial.checkIn, min: today, required: true });
-const checkOut = h('input', { type: 'date', name: 'checkOut', value: initial.checkOut, min: addDays(today, 1), required: true });
 const guests = h('input', { type: 'number', name: 'guests', value: initial.guests, min: '1', max: '40', inputmode: 'numeric', required: true });
+// The type decides which dates to ask for: a cottage is day use (a date and
+// how many days), a room is overnight (check-in and check-out). See STAY in ui.js.
 const kind = h(
   'select',
   { name: 'kind' },
-  h('option', { value: '' }, 'Cottages & rooms'),
-  h('option', { value: 'cottage', selected: initial.kind === 'cottage' }, 'Day-use cottages'),
-  h('option', { value: 'room', selected: initial.kind === 'room' }, 'Overnight rooms'),
+  h('option', { value: 'cottage', selected: initial.kind === 'cottage' }, 'Cottage · day use'),
+  h('option', { value: 'room', selected: initial.kind === 'room' }, 'Room · overnight'),
 );
 const submit = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Check availability');
-const form = h('form', { class: 'search-panel', novalidate: true, 'aria-label': 'Search for a stay' }, [
-  field('Check-in', checkIn),
-  field('Check-out', checkOut),
-  field('Guests', guests),
-  field('Type', kind),
-  submit,
-]);
+const form = h('form', { class: 'search-panel', novalidate: true, 'aria-label': 'Search for a stay' });
+let stay;
 
-// Keep check-out after check-in as the guest changes dates.
-checkIn.addEventListener('change', () => {
-  checkOut.min = addDays(checkIn.value, 1);
-  if (checkOut.value <= checkIn.value) checkOut.value = addDays(checkIn.value, 1);
+function buildForm(dates) {
+  stay = stayInputs(kind.value, { ...dates, today });
+  form.replaceChildren(field('Type', kind), ...stay.fields, field('Guests', guests), submit);
+}
+buildForm({ checkIn: initial.checkIn, checkOut: initial.checkOut });
+
+// Switching type keeps the first date and starts at one day or one night.
+kind.addEventListener('change', () => {
+  const { checkIn } = stay.read();
+  buildForm({ checkIn, checkOut: addDays(checkIn, 1) });
+  withBusy(submit, search);
 });
 
 const resultsHeading = h('h2', {}, 'Available on your dates');
@@ -81,13 +84,13 @@ main.append(
       h(
         'p',
         {},
-        "See what's free on your dates and the exact price per night, then pay a 30% down payment to lock it in. No more waiting on chat replies, and no double bookings.",
+        "See what's free on your dates and the exact price per day or night, then pay a 30% down payment to lock it in. No more waiting on chat replies, and no double bookings.",
       ),
     ),
     h(
       'p',
       { class: 'rates-note' },
-      'Cottages are day-use, priced per day. Rooms are overnight, priced per night. Weekends are +20% and Philippine holidays +30%.',
+      `Cottages are for day use only (${STAY.cottage.hours}), priced per day. Rooms are overnight (check-in 2:00 PM, check-out 12:00 noon), priced per night. Weekends are +20% and Philippine holidays +30%.`,
       user ? null : ' You can browse without an account.',
     ),
   ),
@@ -102,9 +105,9 @@ main.append(
 );
 resultsHeading.id = 'results-heading';
 
-function unitCard(entry, stay) {
+function unitCard(entry, search) {
   const { unit } = entry;
-  const link = `/unit${query({ id: unit.id, checkIn: stay.checkIn, checkOut: stay.checkOut, guests: stay.guests })}`;
+  const link = `/unit${query({ id: unit.id, checkIn: search.checkIn, checkOut: search.checkOut, guests: search.guests })}`;
   return h(
     'article',
     { class: `unit-card${entry.available ? '' : ' unavailable'}` },
@@ -119,7 +122,7 @@ function unitCard(entry, stay) {
       'div',
       { class: 'facts' },
       h('span', {}, `Up to ${unit.capacity} guests`),
-      h('span', {}, `${peso(unit.baseRate)} / ${unit.kind === 'cottage' ? 'day' : 'night'} on weekdays`),
+      h('span', {}, `${peso(unit.baseRate)} / ${STAY[unit.kind].per} on weekdays`),
     ),
     h('div', { class: 'facts' }, unit.amenities.slice(0, 3).join(' · ')),
     h(
@@ -135,14 +138,15 @@ function unitCard(entry, stay) {
 
 async function search() {
   clearFormErrors(form);
-  const stay = { checkIn: checkIn.value, checkOut: checkOut.value, guests: guests.value, kind: kind.value };
-  history.replaceState(null, '', `/${query(stay)}`);
+  const request = { ...stay.read(), guests: guests.value, kind: kind.value };
+  history.replaceState(null, '', `/${query(request)}`);
   showLoading(results, 6);
   resultsNote.replaceChildren();
   try {
-    const data = await get(`/api/units/search${query(stay)}`);
+    const data = await get(`/api/units/search${query(request)}`);
     const free = data.results.filter((entry) => entry.available).length;
-    resultsHeading.textContent = `${free} of ${data.results.length} free for ${stayRange(data.checkIn, data.checkOut)}`;
+    const what = request.kind === 'cottage' ? 'cottages' : 'rooms';
+    resultsHeading.textContent = `${free} of ${data.results.length} ${what} free · ${stayRange(data.checkIn, data.checkOut, request.kind)}`;
 
     const notes = [];
     if (data.surchargedNights.length) {
@@ -156,11 +160,17 @@ async function search() {
     resultsNote.replaceChildren(...notes.map((text) => h('small', {}, text)));
 
     if (data.results.length === 0) {
-      showEmpty(results, 'Nothing fits that group size', 'Our biggest pavilion takes 20 guests. Try fewer guests, or book two units.');
+      showEmpty(
+        results,
+        'Nothing fits that group size',
+        request.kind === 'cottage'
+          ? 'Our biggest pavilion takes 20 guests. Try fewer guests, or book two cottages.'
+          : 'No single room fits that many. Try fewer guests, book two rooms, or look at day-use cottages.',
+      );
       return;
     }
     results.removeAttribute('aria-busy');
-    results.replaceChildren(...data.results.map((entry) => unitCard(entry, stay)));
+    results.replaceChildren(...data.results.map((entry) => unitCard(entry, request)));
   } catch (error) {
     if (error.status === 400) {
       showFormErrors(form, error);

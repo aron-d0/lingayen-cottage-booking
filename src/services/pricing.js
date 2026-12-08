@@ -13,30 +13,38 @@ export const PRICING_RULES = Object.freeze({
 });
 
 export const STAY_LIMITS = Object.freeze({
-  maxNights: 14,
+  maxNights: 14, // 14 days for a cottage, 14 nights for a room
   maxDaysAhead: 365,
 });
 
 /**
  * Check a requested stay's dates. Throws a 400 with a message a guest can
- * act on, or returns the number of nights.
+ * act on, or returns the number of days (cottage) or nights (room).
+ *
+ * Both kinds use the same date block, check-in day included and check-out
+ * day not: a cottage on Sat 12 alone is 12 → 13 (one day of use, 8 AM to
+ * 5 PM); a room for Sat 12 → Sun 13 is one night (in 2 PM, out 12 noon).
+ * `kind` only changes the wording of the messages.
  */
-export function validateStayDates(checkIn, checkOut, today) {
-  if (!parseIsoDate(checkIn)) throw badRequest('Check-in must be a valid date (YYYY-MM-DD).');
+export function validateStayDates(checkIn, checkOut, today, kind) {
+  const word = kind === 'cottage' ? 'days' : kind === 'room' ? 'nights' : 'days or nights';
+  if (!parseIsoDate(checkIn)) throw badRequest(`${kind === 'cottage' ? 'The date' : 'Check-in'} must be a valid date (YYYY-MM-DD).`);
   if (!parseIsoDate(checkOut)) throw badRequest('Check-out must be a valid date (YYYY-MM-DD).');
-  if (checkIn < today) throw badRequest("Check-in can't be in the past.");
-  if (checkOut <= checkIn) throw badRequest('Check-out must be at least one day after check-in.');
+  if (checkIn < today) throw badRequest(kind === 'cottage' ? "The date can't be in the past." : "Check-in can't be in the past.");
+  if (checkOut <= checkIn) {
+    throw badRequest(kind === 'cottage' ? 'Book the cottage for at least one day.' : 'Check-out must be at least one day after check-in.');
+  }
   if (checkIn > addDays(today, STAY_LIMITS.maxDaysAhead)) {
     throw badRequest(`Bookings open up to ${STAY_LIMITS.maxDaysAhead} days ahead.`);
   }
   const nights = nightsBetween(checkIn, checkOut);
   if (nights > STAY_LIMITS.maxNights) {
-    throw badRequest(`A single booking can be at most ${STAY_LIMITS.maxNights} nights. Split longer stays into two bookings.`);
+    throw badRequest(`A single booking can be at most ${STAY_LIMITS.maxNights} ${word}. Split longer stays into two bookings.`);
   }
   return nights;
 }
 
-/** The rate for one night, and why. Holidays win over weekends. */
+/** The rate for one day (cottage) or night (room), and why. Holidays win over weekends. */
 export function nightlyRate(baseRate, date, holidays) {
   if (holidays.has(date)) {
     return {
@@ -53,7 +61,7 @@ export function nightlyRate(baseRate, date, holidays) {
 }
 
 /**
- * Price a stay night by night.
+ * Price a stay day by day: each cottage day or room night is priced on its own date.
  *
  * @param {number} baseRate             the unit's weekday rate in pesos
  * @param {string} checkIn / checkOut   "YYYY-MM-DD"

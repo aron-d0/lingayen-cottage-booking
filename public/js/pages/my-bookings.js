@@ -35,7 +35,7 @@ function card(booking) {
     h(
       'div',
       { class: 'facts' },
-      h('span', {}, stayRange(booking.checkIn, booking.checkOut)),
+      h('span', {}, stayRange(booking.checkIn, booking.checkOut, booking.unit.kind)),
       h('span', {}, nightsLabel(booking.nights, booking.unit.kind)),
       h('span', {}, `${booking.guests} guests`),
     ),

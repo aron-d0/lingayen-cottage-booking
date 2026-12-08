@@ -55,6 +55,14 @@ describe('validateStayDates', () => {
     assert.throws(() => validateStayDates('2026-12-20', '2026-12-20', today), /at least one day after/);
     assert.throws(() => validateStayDates('2026-12-20', '2026-12-18', today), /at least one day after/);
   });
+  test('cottages are worded as days of use, rooms as nights', () => {
+    assert.throws(() => validateStayDates('2026-12-20', '2026-12-20', today, 'cottage'), /at least one day\./);
+    assert.throws(() => validateStayDates(addDays(today, -1), today, today, 'cottage'), /The date can't be in the past/);
+    assert.throws(() => validateStayDates('2026-12-20', addDays('2026-12-20', STAY_LIMITS.maxNights + 1), today, 'cottage'), /at most 14 days\./);
+    assert.throws(() => validateStayDates('2026-12-20', addDays('2026-12-20', STAY_LIMITS.maxNights + 1), today, 'room'), /at most 14 nights\./);
+    // One cottage day is stored as that date → the next, the same shape as one room night.
+    assert.equal(validateStayDates('2026-12-20', '2026-12-21', today, 'cottage'), 1);
+  });
   test('rejects malformed dates', () => {
     assert.throws(() => validateStayDates('20-12-2026', '2026-12-22', today), /valid date/);
   });

@@ -14,6 +14,8 @@ import {
   showError,
   showFormErrors,
   showLoading,
+  STAY,
+  stayInputs,
   stopPage,
   todayManila,
   withBusy,
@@ -41,14 +43,9 @@ main.removeAttribute('aria-busy');
 main.replaceChildren(); // clear the loading placeholders
 
 const initialCheckIn = params().get('checkIn') ?? addDays(today, 1);
-const checkIn = h('input', { type: 'date', name: 'checkIn', value: initialCheckIn, min: today, required: true });
-const checkOut = h('input', {
-  type: 'date',
-  name: 'checkOut',
-  value: params().get('checkOut') ?? addDays(initialCheckIn, 1),
-  min: addDays(today, 1),
-  required: true,
-});
+// A cottage asks for a date and a number of days; a room for check-in and check-out (see STAY in ui.js).
+const stay = stayInputs(unit.kind, { checkIn: initialCheckIn, checkOut: params().get('checkOut') ?? addDays(initialCheckIn, 1), today });
+const dates = () => stay.read();
 const guests = h('input', {
   type: 'number',
   name: 'guests',
@@ -62,7 +59,7 @@ const notes = h('textarea', { name: 'notes', maxlength: '500', placeholder: 'Arr
 const quoteBox = h('div', { 'aria-live': 'polite' });
 const bookButton = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Book and pay the down payment');
 const form = h('form', { novalidate: true }, [
-  h('div', { class: 'form-grid' }, field('Check-in', checkIn), field('Check-out', checkOut), field('Guests', guests, `Up to ${unit.capacity}`)),
+  h('div', { class: 'form-grid' }, ...stay.fields, field('Guests', guests, `Up to ${unit.capacity}`)),
   field('Notes for the front desk (optional)', notes),
   quoteBox,
 ]);
@@ -91,7 +88,7 @@ if (!user) {
 const calendars = h('div', { class: 'calendars' });
 
 main.append(
-  h('p', {}, h('a', { href: `/${query({ checkIn: checkIn.value, checkOut: checkOut.value, guests: guests.value })}` }, '← Back to search')),
+  h('p', {}, h('a', { href: `/${query({ ...dates(), guests: guests.value, kind: unit.kind })}` }, '← Back to search')),
   h(
     'div',
     { class: 'split' },
@@ -102,16 +99,12 @@ main.append(
         'section',
         { class: 'card' },
         unitArt(unit.kind),
-        h('div', { class: 'code muted' }, `${unit.code} · ${unit.kind === 'cottage' ? 'Day-use cottage' : 'Overnight room'}`),
+        h('div', { class: 'code muted' }, `${unit.code} · ${STAY[unit.kind].kindLabel}`),
         h('h1', {}, unit.name),
         h('p', {}, unit.description),
         h('p', { class: 'muted' }, `Up to ${unit.capacity} guests · ${unit.amenities.join(' · ')}`),
-        h(
-          'p',
-          {},
-          h('strong', { class: 'money' }, peso(unit.baseRate)),
-          ` per ${unit.kind === 'cottage' ? 'day' : 'night'} on weekdays · weekends +20% · holidays +30%`,
-        ),
+        h('p', {}, h('strong', { class: 'money' }, peso(unit.baseRate)), ` per ${STAY[unit.kind].per} on weekdays · weekends +20% · holidays +30%`),
+        h('p', { class: 'notice notice-info' }, STAY[unit.kind].rule),
       ),
       h(
         'section',
@@ -127,7 +120,7 @@ main.append(
         ),
       ),
     ),
-    h('section', { class: 'card', 'aria-label': 'Book this unit' }, h('h2', {}, 'Your stay'), form),
+    h('section', { class: 'card', 'aria-label': 'Book this unit' }, h('h2', {}, unit.kind === 'cottage' ? 'Your beach day' : 'Your stay'), form),
   ),
 );
 
@@ -143,7 +136,8 @@ function monthGrid(firstOfMonth) {
   for (let i = 0; i < start.getUTCDay(); i += 1) cells.push(h('div', { class: 'cell empty' }));
   for (let day = 1; day <= daysInMonth; day += 1) {
     const date = addDays(firstOfMonth, day - 1);
-    const selected = date >= checkIn.value && date < checkOut.value;
+    const { checkIn, checkOut } = dates();
+    const selected = date >= checkIn && date < checkOut;
     const classes = ['cell', date < today ? 'past' : '', isBooked(date) ? 'booked' : '', selected ? 'selected' : ''].filter(Boolean).join(' ');
     cells.push(h('div', { class: classes, title: `${formatShortDate(date)}${isBooked(date) ? ' · booked' : ''}` }, String(day)));
   }
@@ -156,7 +150,7 @@ function monthGrid(firstOfMonth) {
 }
 
 async function loadCalendar() {
-  const firstMonth = `${(checkIn.value || today).slice(0, 7)}-01`;
+  const firstMonth = `${(dates().checkIn || today).slice(0, 7)}-01`;
   const secondMonth = addDays(firstMonth, 32).slice(0, 7) + '-01';
   const end = addDays(secondMonth, 32).slice(0, 7) + '-01';
   try {
@@ -177,20 +171,24 @@ async function loadQuote() {
   bookButton.disabled = true;
   quoteBox.replaceChildren(h('p', { class: 'muted' }, 'Pricing your stay…'));
   try {
-    const { quote } = await get(
-      `/api/units/quote${query({ unitId: unit.id, checkIn: checkIn.value, checkOut: checkOut.value, guests: guests.value })}`,
-    );
+    const { quote } = await get(`/api/units/quote${query({ unitId: unit.id, ...dates(), guests: guests.value })}`);
     currentQuote = quote;
     quoteBox.replaceChildren(
       h(
         'ul',
         { class: 'breakdown' },
-        quote.breakdown.map((night) =>
+        // One line per cottage day or room night, each priced on its own date.
+        quote.breakdown.map((line) =>
           h(
             'li',
             {},
-            h('span', {}, formatShortDate(night.date), night.type !== 'regular' ? h('span', { class: `tag tag-${night.type}` }, night.label) : null),
-            h('span', { class: 'money' }, peso(night.rate)),
+            h(
+              'span',
+              {},
+              unit.kind === 'room' ? `Night of ${formatShortDate(line.date)}` : formatShortDate(line.date),
+              line.type !== 'regular' ? h('span', { class: `tag tag-${line.type}` }, line.label) : null,
+            ),
+            h('span', { class: 'money' }, peso(line.rate)),
           ),
         ),
       ),
@@ -225,19 +223,15 @@ async function loadQuote() {
 }
 
 function onDatesChanged() {
-  if (checkIn.value) {
-    checkOut.min = addDays(checkIn.value, 1);
-    if (checkOut.value <= checkIn.value) checkOut.value = addDays(checkIn.value, 1);
-  }
-  history.replaceState(null, '', `/unit${query({ id: unit.id, checkIn: checkIn.value, checkOut: checkOut.value, guests: guests.value })}`);
+  history.replaceState(null, '', `/unit${query({ id: unit.id, ...dates(), guests: guests.value })}`);
   clearTimeout(quoteTimer);
   quoteTimer = setTimeout(() => {
     loadQuote();
     loadCalendar();
   }, 250);
 }
-[checkIn, checkOut, guests].forEach((input) => input.addEventListener('change', onDatesChanged));
-guests.addEventListener('input', onDatesChanged);
+[...stay.inputs, guests].forEach((input) => input.addEventListener('change', onDatesChanged));
+[stay.inputs[1], guests].forEach((input) => input.addEventListener('input', onDatesChanged));
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
@@ -246,8 +240,7 @@ form.addEventListener('submit', (event) => {
     try {
       const { booking } = await post('/api/bookings', {
         unitId: unit.id,
-        checkIn: checkIn.value,
-        checkOut: checkOut.value,
+        ...dates(),
         guests: Number(guests.value),
         notes: notes.value,
       });

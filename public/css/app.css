@@ -542,11 +542,15 @@ textarea[aria-invalid='true'] {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   gap: 12px;
-  align-items: end;
+  /* Top-aligned: some fields have a hint under them (hours, "1 = that day only") and some don't. */
+  align-items: start;
   box-shadow: var(--shadow);
 }
 .search-panel .field {
   margin: 0;
+}
+.search-panel > .btn {
+  margin-top: var(--search-label-offset, 27px); /* level with the inputs, below their labels */
 }
 @media (max-width: 880px) {
   .search-panel {
@@ -554,6 +558,7 @@ textarea[aria-invalid='true'] {
   }
   .search-panel .btn {
     grid-column: 1 / -1;
+    margin-top: 4px;
   }
 }
 
@@ -934,6 +939,11 @@ tbody tr:hover {
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 700;
+}
+/* A chosen date that someone else already holds: show the clash, not just the selection. */
+.month-grid .cell.booked.selected {
+  background: var(--danger-600);
+  color: #fff;
 }
 .legend {
   display: flex;

@@ -4,7 +4,7 @@ Cottage and room bookings for a Lingayen beach resort, with live availability, h
 
 **Live system:** https://baybay-production.up.railway.app · **Architecture:** [`/architecture`](https://baybay-production.up.railway.app/architecture) ([docs/architecture.html](docs/architecture.html)) · **AI slop vs. engineered:** [`/compare`](https://baybay-production.up.railway.app/compare)
 
-![Node.js 22+](https://img.shields.io/badge/node-%3E%3D22-2b7448) ![Express 5](https://img.shields.io/badge/express-5-0e6b6a) ![Tests: 209 passing](https://img.shields.io/badge/tests-209%20passing-2b7448) ![Payments: test mode](https://img.shields.io/badge/payments-test%20mode-8f5d0c)
+![Node.js 22+](https://img.shields.io/badge/node-%3E%3D22-2b7448) ![Express 5](https://img.shields.io/badge/express-5-0e6b6a) ![Tests: 211 passing](https://img.shields.io/badge/tests-211%20passing-2b7448) ![Payments: test mode](https://img.shields.io/badge/payments-test%20mode-8f5d0c)
 
 ELEC3 Case Study **CS-22** · Group 13 · BSIT IV, Pangasinan State University · SY 2026-2027
 
@@ -16,8 +16,8 @@ ELEC3 Case Study **CS-22** · Group 13 · BSIT IV, Pangasinan State University �
 
 **Objectives**
 
-1. Make it impossible to book one cottage twice for the same night, even when two people press "Book" at the same moment.
-2. Show guests live availability and the exact price per night (weekday, weekend, holiday) before they commit.
+1. Make it impossible to book one cottage or room twice for the same date, even when two people press "Book" at the same moment.
+2. Show guests live availability and the exact price per day or night (weekday, weekend, holiday) before they commit.
 3. Confirm bookings with a 30% down payment, paid online (test mode) or at the front desk, and track every peso until check-out.
 4. Give the front desk one screen for today's arrivals, departures and in-house guests.
 5. Give the owner occupancy and income reports with a CSV export.
@@ -32,15 +32,27 @@ ELEC3 Case Study **CS-22** · Group 13 · BSIT IV, Pangasinan State University �
 
 ## 3. Features
 
-| Feature                                                                                                                                            | Screenshot                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| **Search by date.** Every cottage and room that fits the group, priced for the exact dates and marked free or booked, plus a 7-day beach forecast. | ![Home: search results](docs/screenshots/home.png)          |
-| **Unit page.** Two-month availability calendar, night-by-night price with weekend and holiday tags, 30% down payment, booking form.                | ![Unit page with quote](docs/screenshots/unit.png)          |
-| **Booking page.** Status, payments, full history; pay online, change dates (while unpaid), cancel, delete.                                         | ![Booking after payment](docs/screenshots/booking-paid.png) |
-| **Validation everywhere.** Each wrong field is named, on the page and in the API.                                                                  | ![Sign-up validation](docs/screenshots/validation.png)      |
-| **Front desk.** Arrivals, check-outs and in-house guests for today; searchable, filterable list of all bookings.                                   | ![Front desk](docs/screenshots/front-desk.png)              |
-| **Owner reports.** Occupancy (overall, per night, per type), income by method, busiest units, CSV export, light and dark mode.                     | ![Owner reports](docs/screenshots/owner-reports.png)        |
-| **Architecture and Compare pages,** inside the app.                                                                                                | ![Architecture page](docs/screenshots/architecture.png)     |
+| Feature                                                                                                                                              | Screenshot                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **Search by date.** Every cottage and room that fits the group, priced for the exact dates and marked free or booked, plus a 7-day beach forecast.   | ![Home: search results](docs/screenshots/home.png)          |
+| **Unit page.** Two-month availability calendar, day-by-day (cottage) or night-by-night (room) price with weekend and holiday tags, 30% down payment. | ![Unit page with quote](docs/screenshots/unit.png)          |
+| **Booking page.** Status, payments, full history; pay online, change dates (while unpaid), cancel, delete.                                           | ![Booking after payment](docs/screenshots/booking-paid.png) |
+| **Validation everywhere.** Each wrong field is named, on the page and in the API.                                                                    | ![Sign-up validation](docs/screenshots/validation.png)      |
+| **Front desk.** Arrivals, check-outs and in-house guests for today; searchable, filterable list of all bookings.                                     | ![Front desk](docs/screenshots/front-desk.png)              |
+| **Owner reports.** Occupancy (overall, per date, per type), income by method, busiest units, CSV export, light and dark mode.                        | ![Owner reports](docs/screenshots/owner-reports.png)        |
+| **Architecture and Compare pages,** inside the app.                                                                                                  | ![Architecture page](docs/screenshots/architecture.png)     |
+
+**Cottages vs. rooms: how a stay is counted**
+
+|             | Cottage                                                  | Room                                                                       |
+| ----------- | -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| What it is  | Open-air beach shed (nipa hut, cabana, gazebo, pavilion) | Air-conditioned room with a bed and bath                                   |
+| Use         | **Day use only**, 8:00 AM – 5:00 PM. No overnight stays. | **Overnight**: check-in from 2:00 PM, check-out by 12:00 noon the next day |
+| Priced      | Per day                                                  | Per night                                                                  |
+| Guest picks | A date and how many days in a row (1 = that day only)    | Check-in and check-out dates                                               |
+| Leaves      | 5:00 PM on the last day                                  | 12:00 noon on the check-out date                                           |
+
+Neither is billed by the hour. Like most Lingayen resorts, a cottage is rented for the whole day (a "day tour"), and a room for the usual hotel night. Both are stored the same way, as a block of dates from `check_in` up to but not including `check_out`, so one double-booking guard and one pricing rule serve both: a cottage on Saturday the 12th alone is stored as 12 → 13 (1 day), a room for Saturday night as 12 → 13 (1 night). The `nights` column holds days for a cottage and nights for a room. The wording and inputs for each kind come from one place, `STAY` in [`public/js/ui.js`](public/js/ui.js). The front desk lists a cottage under "Checking out today" on its last day of use.
 
 Other details: unpaid bookings hold their dates for 24 hours, then free them automatically; staff can't check a guest out until the balance is zero; every page works on a phone; payment status is confirmed with the provider, never taken from the browser.
 
@@ -184,7 +196,7 @@ npm start                   # installs dependencies (prestart), then starts on h
 # or, while developing:
 npm run dev                 # restarts on every file save (node --watch, reads .env)
 
-npm test                    # 209 tests, about 3 seconds, no internet needed
+npm test                    # 211 tests, about 3 seconds, no internet needed
 npm run seed                # reset the database to the sample data
 npm run test:slop           # the same booking tests against the AI-slop version (most fail, on purpose)
 ```
@@ -214,7 +226,7 @@ users (id, name, email UNIQUE, phone, password_hash, role ∈ owner|staff|guest,
   ├──< sessions (id, user_id → users, token_hash UNIQUE, expires_at)
   │
   ├──< bookings (id, reference UNIQUE, unit_id → units, guest_id → users, check_in, check_out,
-  │              nights, guests, total_amount, down_payment, status, notes, cancel_reason,
+  │              nights (days for a cottage), guests, total_amount, down_payment, status, notes, cancel_reason,
   │              checked_in_at, checked_out_at, created_at)          CHECK (check_out > check_in)
   │                 │1
   │                 └──< payments (id, booking_id → bookings, kind ∈ down_payment|balance,
@@ -257,7 +269,7 @@ npm test                          # runs every test/*.test.js with node --test
 npm test > docs/test-results.txt  # saved output: docs/test-results.txt
 ```
 
-**209 tests, all passing** ([docs/test-results.txt](docs/test-results.txt)):
+**211 tests, all passing** ([docs/test-results.txt](docs/test-results.txt)):
 
 | File                                       | Covers                                                                                                                                                                                        |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -309,7 +321,7 @@ The "before" was generated by an AI tool from one short prompt (_"Make a booking
 | Accessibility  | Placeholder-only inputs, low contrast, `alert()` pop-ups                  | Labelled fields with linked errors, focus styles, skip link, themed dialogs, contrast in both themes |
 | Responsiveness | `min-width: 1200px`: cut off on phones                                    | Fluid layout, tables become cards, tested at 390 px                                                  |
 | Performance    | Four large third-party stock photos per visit                             | Self-hosted fonts, SVG art, cached API results, failure back-off                                     |
-| Tests          | None                                                                      | 209 automated tests + real-browser walkthrough                                                       |
+| Tests          | None                                                                      | 211 automated tests + real-browser walkthrough                                                       |
 | Documentation  | None                                                                      | This README, architecture page, code comments                                                        |
 
 ## 15. AI usage disclosure

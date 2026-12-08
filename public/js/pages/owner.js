@@ -103,7 +103,7 @@ function initReports() {
             { class: 'kpi' },
             h('div', { class: 'label' }, 'Occupancy'),
             h('div', { class: 'value' }, `${data.occupancy.rate}%`),
-            h('div', { class: 'sub' }, `${data.occupancy.bookedUnitNights} of ${data.occupancy.capacityUnitNights} unit-nights`),
+            h('div', { class: 'sub' }, `${data.occupancy.bookedUnitNights} of ${data.occupancy.capacityUnitNights} cottage-days and room-nights`),
           ),
           h(
             'div',
@@ -133,15 +133,10 @@ function initReports() {
           h(
             'section',
             { class: 'card' },
-            h(
-              'div',
-              { class: 'card-title' },
-              h('h2', {}, 'Occupancy by night'),
-              h('small', {}, `busiest night: ${peak}% · darker bars are weekends`),
-            ),
+            h('div', { class: 'card-title' }, h('h2', {}, 'Occupancy by date'), h('small', {}, `busiest date: ${peak}% · darker bars are weekends`)),
             data.occupancy.byNight.length
-              ? h('div', { class: 'bar-chart', role: 'img', 'aria-label': `Occupancy per night, averaging ${data.occupancy.rate}%` }, bars)
-              : h('p', {}, 'No nights in range.'),
+              ? h('div', { class: 'bar-chart', role: 'img', 'aria-label': `Occupancy per date, averaging ${data.occupancy.rate}%` }, bars)
+              : h('p', {}, 'No dates in range.'),
             h(
               'div',
               { class: 'chart-axis' },
@@ -232,13 +227,18 @@ function unitForm(unit) {
   );
   return {
     fields: [
-      h('div', { class: 'form-grid' }, field('Code', input('code', { maxlength: '12', placeholder: 'C-15' })), field('Type', kind)),
+      h(
+        'div',
+        { class: 'form-grid' },
+        field('Code', input('code', { maxlength: '12', placeholder: 'C-15' })),
+        field('Type', kind, 'Cottages: 8 AM–5 PM, per day. Rooms: per night.'),
+      ),
       field('Name', input('name', { maxlength: '60' })),
       h(
         'div',
         { class: 'form-grid' },
         field('Capacity', input('capacity', { type: 'number', min: '1', max: '40' })),
-        field('Weekday rate (₱)', input('baseRate', { type: 'number', min: '100', step: '50' })),
+        field('Weekday rate (₱)', input('baseRate', { type: 'number', min: '100', step: '50' }), 'Per day for a cottage, per night for a room'),
       ),
       field('Description', h('textarea', { name: 'description', maxlength: '500' }, unit?.description ?? '')),
       field('Amenities', input('amenities', { value: (unit?.amenities ?? []).join(', ') }), 'Separate with commas'),

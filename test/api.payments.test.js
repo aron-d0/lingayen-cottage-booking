@@ -223,4 +223,15 @@ describe('reports (owner)', () => {
     assert.equal(result.status, 200);
     assert.ok(result.body.inHouse.length >= 3); // the sample data always has guests in-house
   });
+
+  test('today board: a day-use cottage checks out on its last day, a room on its check-out date', async () => {
+    const { departures } = (await staff.get('/api/reports/today')).body;
+    // The sample data always has a cottage on the last of two beach days, and a room leaving today.
+    assert.ok(departures.some((booking) => booking.unit.kind === 'cottage' && booking.checkOut === day(1)));
+    assert.ok(departures.some((booking) => booking.unit.kind === 'room' && booking.checkOut === day(0)));
+    // A cottage whose last day is today leaves at 5 PM; a room whose check-out is tomorrow stays the night.
+    for (const booking of departures) {
+      assert.ok(booking.checkOut <= (booking.unit.kind === 'cottage' ? day(1) : day(0)), booking.reference);
+    }
+  });
 });

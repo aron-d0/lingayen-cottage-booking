@@ -11,8 +11,8 @@ import { emitBookingEvent } from './events.js';
 
 // Bookings: quoting, creating, editing, status changes and deletion.
 //
-// The one rule this whole system exists for: a cottage can never be booked
-// twice for the same night. It is enforced in two layers:
+// The one rule this whole system exists for: a unit can never be booked
+// twice for the same date (a cottage's day of use, or a room's night). It is enforced in two layers:
 //   1. a friendly pre-check (getQuote) so the guest sees "taken" before
 //      filling anything in, and
 //   2. the real guard: the INSERT itself only succeeds if no overlapping
@@ -62,7 +62,7 @@ export function toBookingDto(row) {
 /** Price and availability for a stay, without saving anything. Public. */
 export async function getQuote(db, { unitId, checkIn, checkOut, guests }, today = todayInManila()) {
   const unit = await getUnit(db, unitId);
-  validateStayDates(checkIn, checkOut, today);
+  validateStayDates(checkIn, checkOut, today, unit.kind);
   if (guests > unit.capacity) {
     throw badRequest(`${unit.name} fits up to ${unit.capacity} guests.`);
   }
@@ -86,7 +86,7 @@ export async function getQuote(db, { unitId, checkIn, checkOut, guests }, today 
  * marked available or not. One holiday lookup serves all units.
  */
 export async function searchStays(db, { checkIn, checkOut, guests, kind }, today = todayInManila()) {
-  validateStayDates(checkIn, checkOut, today);
+  validateStayDates(checkIn, checkOut, today, kind);
   const units = await listUnits(db, { kind, minGuests: guests });
   const { holidays, degraded } = await getHolidayCalendar(yearsOfStay(checkIn, checkOut));
 
@@ -275,7 +275,7 @@ export async function updateBooking(db, user, id, input, today = todayInManila()
     if (booking.amountPaid > 0) {
       throw conflict("Dates can't be changed after a payment. Cancel this booking and make a new one, or ask the front desk.");
     }
-    validateStayDates(checkIn, checkOut, today);
+    validateStayDates(checkIn, checkOut, today, booking.unit.kind);
     const unit = await getUnit(db, booking.unit.id);
     const { holidays } = await getHolidayCalendar(yearsOfStay(checkIn, checkOut));
     const quote = quoteStay({ baseRate: unit.baseRate, checkIn, checkOut, holidays });

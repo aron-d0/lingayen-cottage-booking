@@ -2,7 +2,6 @@ import { del, get, patch, post, put, query } from '../api.js';
 import { initPage } from '../layout.js';
 import {
   $,
-  addDays,
   confirmDialog,
   field,
   formatDate,
@@ -15,6 +14,10 @@ import {
   showError,
   showFormErrors,
   showLoading,
+  STAY,
+  stayRange,
+  stayInputs,
+  lastDayOfUse,
   statusBadge,
   toast,
   todayManila,
@@ -67,11 +70,25 @@ function summaryCard(booking) {
       h('dt', {}, 'Reference'),
       h('dd', {}, booking.reference),
       h('dt', {}, 'Unit'),
-      h('dd', {}, `${booking.unit.code} · ${booking.unit.kind === 'cottage' ? 'day-use cottage' : 'overnight room'}`),
-      h('dt', {}, 'Check-in'),
-      h('dd', {}, formatDate(booking.checkIn)),
-      h('dt', {}, 'Check-out'),
-      h('dd', {}, formatDate(booking.checkOut)),
+      h('dd', {}, `${booking.unit.code} · ${STAY[booking.unit.kind].kindLabel.toLowerCase()}`),
+      // A cottage is used from 8 AM to 5 PM on each day; a room's guest sleeps over and leaves by noon.
+      ...(booking.unit.kind === 'cottage'
+        ? [
+            h('dt', {}, booking.nights === 1 ? 'Date' : 'Dates'),
+            h(
+              'dd',
+              {},
+              booking.nights === 1 ? formatDate(booking.checkIn) : `${formatDate(booking.checkIn)} to ${formatDate(lastDayOfUse(booking.checkOut))}`,
+            ),
+            h('dt', {}, 'Hours'),
+            h('dd', {}, `${STAY.cottage.hours}${booking.nights === 1 ? '' : ', each day'} · day use only`),
+          ]
+        : [
+            h('dt', {}, 'Check-in'),
+            h('dd', {}, `${formatDate(booking.checkIn)}, from 2:00 PM`),
+            h('dt', {}, 'Check-out'),
+            h('dd', {}, `${formatDate(booking.checkOut)}, by 12:00 noon`),
+          ]),
       h('dt', {}, 'Length'),
       h('dd', {}, nightsLabel(booking.nights, booking.unit.kind)),
       h('dt', {}, 'Guests'),
@@ -130,14 +147,15 @@ function paymentsCard(payments) {
   );
 }
 
-function historyCard(history) {
+function historyCard(history, kind) {
   const describe = (entry) => {
     const details = entry.details ?? {};
     if (entry.action === 'booking.status_changed')
       return `${details.from?.replace('_', ' ')} → ${details.to?.replace('_', ' ')}${details.reason ? ` (${details.reason})` : ''}`;
     if (entry.action === 'payment.received')
       return `${peso(details.amount)} ${details.kind === 'down_payment' ? 'down payment' : 'balance'} via ${METHOD_LABELS[details.method] ?? details.method}${details.channel ? ` · ${details.channel}` : ''}`;
-    if (entry.action === 'booking.updated') return `Dates ${details.to?.checkIn} → ${details.to?.checkOut}, ${details.to?.guests} guests`;
+    if (entry.action === 'booking.updated')
+      return `${details.to?.checkIn ? stayRange(details.to.checkIn, details.to.checkOut, kind) : 'Dates unchanged'}, ${details.to?.guests} guests`;
     return '';
   };
   return h(
@@ -237,8 +255,7 @@ function editButton(booking) {
   const unpaid = booking.amountPaid === 0;
   const button = h('button', { class: 'btn btn-secondary', type: 'button' }, unpaid ? 'Change dates or guests' : 'Edit guests or notes');
   button.addEventListener('click', () => {
-    const checkIn = h('input', { type: 'date', name: 'checkIn', value: booking.checkIn, min: today, disabled: !unpaid });
-    const checkOut = h('input', { type: 'date', name: 'checkOut', value: booking.checkOut, min: addDays(today, 1), disabled: !unpaid });
+    const stay = stayInputs(booking.unit.kind, { checkIn: booking.checkIn, checkOut: booking.checkOut, today, disabled: !unpaid });
     const guests = h('input', { type: 'number', name: 'guests', value: String(booking.guests), min: '1', max: String(booking.unit.capacity) });
     const notes = h('textarea', { name: 'notes', maxlength: '500' }, booking.notes);
     formDialog({
@@ -248,13 +265,13 @@ function editButton(booking) {
         unpaid
           ? null
           : h('p', { class: 'notice notice-info' }, 'Dates are locked after a payment. To move dates, cancel and book again, or ask the front desk.'),
-        h('div', { class: 'form-grid' }, field('Check-in', checkIn), field('Check-out', checkOut)),
+        h('div', { class: 'form-grid' }, ...stay.fields),
         field('Guests', guests, `Up to ${booking.unit.capacity}`),
         field('Notes', notes),
       ],
       onSubmit: async () => {
         const body = { guests: Number(guests.value), notes: notes.value };
-        if (unpaid) Object.assign(body, { checkIn: checkIn.value, checkOut: checkOut.value });
+        if (unpaid) Object.assign(body, stay.read());
         await put(`/api/bookings/${booking.id}`, body);
         toast('Booking updated.');
         await load();
@@ -433,7 +450,7 @@ async function load() {
       h(
         'div',
         { class: 'split' },
-        h('div', { class: 'stack' }, summaryCard(booking), paymentsCard(payments), historyCard(history)),
+        h('div', { class: 'stack' }, summaryCard(booking), paymentsCard(payments), historyCard(history, booking.unit.kind)),
         actionsCard(booking),
       ),
     );

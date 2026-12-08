@@ -52,15 +52,15 @@ const ROWS = [
   [
     'Tests',
     'None.',
-    '209 automated tests (node:test): business rules, every status transition, API endpoints, mocked Xendit / Nager.Date / Open-Meteo, plus a real-browser walkthrough.',
+    '211 automated tests (node:test): business rules, every status transition, API endpoints, mocked Xendit / Nager.Date / Open-Meteo, plus a real-browser walkthrough.',
   ],
   ['Documentation', 'None.', 'README with all 16 required sections, endpoint table, architecture page, and comments in the code.'],
 ];
 
 const CONTRACT = [
   ['A valid booking returns 201 Created', true, false],
-  ['Overlapping nights are refused (409): no double booking', true, false],
-  ['Two simultaneous requests for the same nights: only one wins', true, false],
+  ['Overlapping dates are refused (409): no double booking', true, false],
+  ['Two simultaneous requests for the same dates: only one wins', true, false],
   ['Check-out before check-in is refused (400)', true, false],
   ['A check-in date in the past is refused (400)', true, false],
   ['An impossible date like Feb 31 is refused (400)', true, false],
