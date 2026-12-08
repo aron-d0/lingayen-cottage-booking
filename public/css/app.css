@@ -629,6 +629,7 @@ textarea[aria-invalid='true'] {
   gap: 8px;
   padding-top: 10px;
   border-top: 1px dashed var(--border);
+  margin-bottom: 14px;
 }
 .unit-card .price strong {
   font-size: 1.3rem;
@@ -1240,6 +1241,16 @@ dialog .dialog-actions {
 .auth-card {
   max-width: 440px;
   margin: 20px auto;
+}
+
+.sample-logins {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+  margin-bottom: 14px;
+}
+.sample-logins p {
+  margin: 0 0 8px;
 }
 
 @media (prefers-reduced-motion: reduce) {

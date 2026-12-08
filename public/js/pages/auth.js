@@ -46,6 +46,35 @@ const switchLink = isRegister
 
 const form = h('form', { novalidate: true }, fields, h('div', { class: 'btn-row' }, submit));
 
+// One-click sample log-ins (log-in page only). Each button fills in that
+// account's e-mail and password, then submits the form, so it goes through
+// exactly the same log-in as typing them by hand. Sample accounts only.
+const SAMPLE_ACCOUNTS = [
+  ['Owner', 'owner@baybay.test', 'owner1234'],
+  ['Front desk', 'staff@baybay.test', 'staff1234'],
+  ['Guest', 'guest@example.com', 'guest1234'],
+];
+const samples = isRegister
+  ? null
+  : h(
+      'div',
+      { class: 'sample-logins' },
+      h('p', {}, h('strong', {}, 'Sample accounts'), ' ', h('span', { class: 'muted' }, '(click one to log in)')),
+      h(
+        'div',
+        { class: 'btn-row' },
+        SAMPLE_ACCOUNTS.map(([label, sampleEmail, samplePassword]) => {
+          const button = h('button', { class: 'btn btn-secondary btn-sm', type: 'button' }, label);
+          button.addEventListener('click', () => {
+            email.value = sampleEmail;
+            password.value = samplePassword;
+            form.requestSubmit();
+          });
+          return button;
+        }),
+      ),
+    );
+
 main.append(
   h(
     'section',
@@ -57,6 +86,7 @@ main.append(
       isRegister ? 'Book cottages, pay the down payment online and track your stays.' : 'Log in to book and manage your stays.',
     ),
     form,
+    samples,
     switchLink,
   ),
 );
