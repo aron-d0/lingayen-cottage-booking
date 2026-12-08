@@ -30,12 +30,19 @@ function createRandom(seed) {
   };
 }
 
+/**
+ * The three demo log-ins carry the usual Filipino placeholder names, so
+ * nobody mistakes them for a real person. No generated account reuses them.
+ */
+export const DEMO_NAMES = Object.freeze({ owner: 'Pedro Reyes', staff: 'Maria Santos', guest: 'Juan Dela Cruz' });
+
 function buildPeople(random, count) {
   const names = new Set();
+  const reserved = new Set(Object.values(DEMO_NAMES));
   while (names.size < count) {
     const first = FIRST_NAMES[Math.floor(random() * FIRST_NAMES.length)];
     const last = LAST_NAMES[Math.floor(random() * LAST_NAMES.length)];
-    names.add(`${first} ${last}`);
+    if (!reserved.has(`${first} ${last}`)) names.add(`${first} ${last}`);
   }
   return [...names];
 }
@@ -53,8 +60,8 @@ async function buildUsers(random) {
   const roles = ['owner', 'staff', 'guest'];
   for (const [roleIndex, role] of roles.entries()) {
     for (let i = 0; i < USERS_PER_ROLE; i += 1) {
-      const name = people[roleIndex * USERS_PER_ROLE + i];
       // The first account of each role is the easy-to-remember demo log-in.
+      const name = i === 0 ? DEMO_NAMES[role] : people[roleIndex * USERS_PER_ROLE + i];
       const email =
         i === 0
           ? { owner: 'owner@baybay.test', staff: 'staff@baybay.test', guest: 'guest@example.com' }[role]

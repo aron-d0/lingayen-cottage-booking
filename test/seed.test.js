@@ -2,7 +2,7 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestServer } from '../testing/testServer.js';
 import { all, get } from '../src/db/client.js';
-import { seedDatabase } from '../src/db/seed.js';
+import { DEMO_NAMES, seedDatabase } from '../src/db/seed.js';
 
 // The sample data has to be believable AND obey the system's own rules,
 // because it is what every new install starts with. These checks guard the
@@ -26,6 +26,20 @@ describe('sample data (npm run seed)', () => {
   test('at least 20 records in every main table', async () => {
     for (const table of ['units', 'bookings', 'payments']) {
       assert.ok((await count(`SELECT COUNT(*) AS n FROM ${table}`)) >= 20, table);
+    }
+  });
+
+  test('the demo log-ins use placeholder names that no other account shares', async () => {
+    const demos = await all(
+      server.db,
+      "SELECT email, name FROM users WHERE email IN ('owner@baybay.test', 'staff@baybay.test', 'guest@example.com') ORDER BY role",
+    );
+    assert.deepEqual(
+      demos.map((row) => row.name),
+      [DEMO_NAMES.guest, DEMO_NAMES.owner, DEMO_NAMES.staff],
+    );
+    for (const name of Object.values(DEMO_NAMES)) {
+      assert.equal(await count(`SELECT COUNT(*) AS n FROM users WHERE name = '${name}'`), 1, name);
     }
   });
 
