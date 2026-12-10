@@ -54,7 +54,7 @@ ELEC3 Case Study **CS-22** · Group 13 · BSIT IV, Pangasinan State University �
 
 Neither is billed by the hour. Like most Lingayen resorts, a cottage is rented for the whole day (a "day tour"), and a room for the usual hotel night. Both are stored the same way, as a block of dates from `check_in` up to but not including `check_out`, so one double-booking guard and one pricing rule serve both: a cottage on Saturday the 12th alone is stored as 12 → 13 (1 day), a room for Saturday night as 12 → 13 (1 night). The `nights` column holds days for a cottage and nights for a room. The wording and inputs for each kind come from one place, `STAY` in [`public/js/ui.js`](public/js/ui.js). The front desk lists a cottage under "Checking out today" on its last day of use.
 
-Other details: unpaid bookings hold their dates for 24 hours, then free them automatically; staff can't check a guest out until the balance is zero; every page works on a phone; payment status is confirmed with the provider, never taken from the browser.
+Other details: every password box has a show/hide (eye) button; unpaid bookings hold their dates for 24 hours, then free them automatically; staff can't check a guest out until the balance is zero; every page works on a phone; payment status is confirmed with the provider, never taken from the browser.
 
 ## 4. Tech stack
 

@@ -455,6 +455,34 @@ textarea {
   min-height: 84px;
   resize: vertical;
 }
+.reveal-wrap {
+  position: relative;
+}
+.reveal-wrap input {
+  padding-right: 46px;
+}
+.reveal {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.reveal:hover,
+.reveal[aria-pressed='true'] {
+  color: var(--accent);
+}
+.reveal:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
 input:focus,
 select:focus,
 textarea:focus {

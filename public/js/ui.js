@@ -292,7 +292,37 @@ export function formDialog({ title, fields, submitLabel, onSubmit }) {
 export function field(label, input, hint) {
   const id = input.id || `f-${input.name}`;
   input.id = id;
-  return h('div', { class: 'field' }, h('label', { for: id }, label), input, hint ? h('div', { class: 'hint' }, hint) : null);
+  const control = input.type === 'password' ? revealable(input) : input;
+  return h('div', { class: 'field' }, h('label', { for: id }, label), control, hint ? h('div', { class: 'hint' }, hint) : null);
+}
+
+const EYE =
+  '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF =
+  '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg>';
+
+/**
+ * Wrap a password input with an eye button that shows or hides what was
+ * typed. It is masked again before the form is sent, so the browser never
+ * offers to save it as plain text.
+ */
+export function revealable(input) {
+  const button = h('button', { type: 'button', class: 'reveal', 'aria-controls': input.id });
+  const show = (on) => {
+    input.type = on ? 'text' : 'password';
+    button.innerHTML = on ? EYE_OFF : EYE;
+    button.setAttribute('aria-pressed', String(on));
+    button.setAttribute('aria-label', on ? 'Hide password' : 'Show password');
+    button.title = on ? 'Hide password' : 'Show password';
+  };
+  show(false);
+  button.addEventListener('click', () => {
+    show(input.type === 'password');
+    input.focus();
+  });
+  // The form is usually built just after its fields, so wait a tick before looking for it.
+  queueMicrotask(() => input.form?.addEventListener('submit', () => show(false)));
+  return h('div', { class: 'reveal-wrap' }, input, button);
 }
 
 export const params = () => new URLSearchParams(window.location.search);
