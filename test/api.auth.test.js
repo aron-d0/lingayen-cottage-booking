@@ -127,6 +127,72 @@ describe('sessions', () => {
   });
 });
 
+describe('owner account management (PATCH /api/users/:id)', () => {
+  // Generated sample accounts (never the demo log-ins), picked by position so tests don't collide.
+  async function sampleAccount(owner, role, index) {
+    const { body } = await owner.get(`/api/users?role=${role}&limit=10`);
+    return body.users.filter((user) => !Object.values(DEMO).some(([email]) => email === user.email) && user.isActive)[index];
+  }
+
+  test('200: the owner edits name, email and mobile number', async () => {
+    const owner = createClient(server.baseUrl);
+    await owner.login(...DEMO.owner);
+    const target = await sampleAccount(owner, 'guest', 0);
+    const result = await owner.patch(`/api/users/${target.id}`, { name: 'Lorna Bautista', email: 'Lorna.B@Example.com', phone: '0917 555 0199' });
+    assert.equal(result.status, 200);
+    assert.deepEqual(
+      [result.body.user.name, result.body.user.email, result.body.user.phone],
+      ['Lorna Bautista', 'lorna.b@example.com', '09175550199'],
+    );
+    assert.equal(result.body.user.role, 'guest'); // untouched fields stay
+  });
+
+  test('a new password works at once and logs the person out everywhere', async () => {
+    const owner = createClient(server.baseUrl);
+    await owner.login(...DEMO.owner);
+    const target = await sampleAccount(owner, 'staff', 1);
+    const targetClient = createClient(server.baseUrl);
+    await targetClient.login(target.email, 'staff1234');
+
+    const result = await owner.patch(`/api/users/${target.id}`, { password: 'newpass2026', passwordConfirm: 'newpass2026' });
+    assert.equal(result.status, 200);
+    assert.equal(result.body.user.password_hash, undefined);
+    assert.deepEqual((await targetClient.get('/api/auth/me')).body, { user: null });
+    const login = (password) => createClient(server.baseUrl).post('/api/auth/login', { email: target.email, password });
+    assert.equal((await login('staff1234')).status, 401);
+    assert.equal((await login('newpass2026')).status, 200);
+  });
+
+  test('the owner can change their own password and stays logged in', async () => {
+    const owner = createClient(server.baseUrl);
+    const me = await owner.login(...DEMO.owner);
+    assert.equal((await owner.patch(`/api/users/${me.id}`, { password: 'owner5678', passwordConfirm: 'owner5678' })).status, 200);
+    assert.equal((await owner.get('/api/auth/me')).body.user.id, me.id);
+    // Put the demo password back for the other tests.
+    assert.equal((await owner.patch(`/api/users/${me.id}`, { password: DEMO.owner[1], passwordConfirm: DEMO.owner[1] })).status, 200);
+  });
+
+  test('400/409: mismatched, missing, weak or taken values are refused', async () => {
+    const owner = createClient(server.baseUrl);
+    await owner.login(...DEMO.owner);
+    const target = await sampleAccount(owner, 'guest', 2);
+    const fields = async (body) => (await owner.patch(`/api/users/${target.id}`, body)).body.fields;
+    assert.deepEqual(Object.keys(await fields({ password: 'newpass2026', passwordConfirm: 'different1' })), ['passwordConfirm']);
+    assert.deepEqual(Object.keys(await fields({ passwordConfirm: 'newpass2026' })), ['password']);
+    assert.deepEqual(Object.keys(await fields({ password: 'short', passwordConfirm: 'short' })), ['password']);
+    assert.deepEqual(Object.keys(await fields({ name: 'A', email: 'nope', phone: '123' })).sort(), ['email', 'name', 'phone']);
+    const taken = await owner.patch(`/api/users/${target.id}`, { email: DEMO.staff[0] });
+    assert.equal(taken.status, 409);
+    assert.ok(taken.body.fields.email);
+  });
+
+  test('403: only the owner manages accounts', async () => {
+    const staff = createClient(server.baseUrl);
+    const me = await staff.login(...DEMO.staff);
+    assert.equal((await staff.patch(`/api/users/${me.id}`, { name: 'Changed Name' })).status, 403);
+  });
+});
+
 describe('roles', () => {
   test('403: a guest cannot open owner or staff endpoints', async () => {
     const guest = createClient(server.baseUrl);

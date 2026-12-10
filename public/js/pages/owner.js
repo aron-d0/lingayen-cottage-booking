@@ -423,6 +423,50 @@ function initAccounts() {
     }),
   );
 
+  // Edit one account: details, role, and (optional) a new password, typed twice.
+  function editAccount(account) {
+    const self = account.id === me.id;
+    const roleSelect = h(
+      'select',
+      { name: 'role', disabled: self },
+      [
+        ['staff', 'Front desk staff'],
+        ['owner', 'Owner'],
+        ['guest', 'Guest'],
+      ].map(([value, label]) => h('option', { value, selected: value === account.role }, label)),
+    );
+    formDialog({
+      title: `Edit ${account.name}`,
+      submitLabel: 'Save changes',
+      fields: [
+        field('Full name', h('input', { name: 'name', maxlength: '80', value: account.name })),
+        field('Email', h('input', { name: 'email', type: 'email', value: account.email })),
+        field('Mobile number', h('input', { name: 'phone', type: 'tel', placeholder: '09171234567', value: account.phone ?? '' })),
+        field('Role', roleSelect, self ? "You can't change your own role." : null),
+        h(
+          'fieldset',
+          { class: 'password-change' },
+          h('legend', {}, 'Change password'),
+          h('p', { class: 'hint' }, 'Leave both blank to keep the current password. A new one logs this person out of every device.'),
+          field(
+            'New password',
+            h('input', { name: 'password', type: 'password', autocomplete: 'new-password' }),
+            'At least 8 characters with a letter and a number.',
+          ),
+          field('Confirm new password', h('input', { name: 'passwordConfirm', type: 'password', autocomplete: 'new-password' })),
+        ),
+      ],
+      onSubmit: async (form) => {
+        const body = Object.fromEntries(new FormData(form));
+        if (self) delete body.role;
+        const { user } = await patch(`/api/users/${account.id}`, body);
+        toast(body.password ? `Saved. ${user.name}'s password was changed.` : 'Account saved.');
+        load();
+        return true;
+      },
+    });
+  }
+
   async function load() {
     showLoading(host, 1);
     try {
@@ -476,6 +520,8 @@ function initAccounts() {
                     }
                   });
                 });
+                const edit = h('button', { class: 'btn btn-sm btn-secondary', type: 'button' }, 'Edit');
+                edit.addEventListener('click', () => editAccount(account));
                 return h(
                   'tr',
                   {},
@@ -488,7 +534,7 @@ function initAccounts() {
                     { 'data-label': 'Status' },
                     account.isActive ? statusBadge('checked_in', 'Active') : statusBadge('cancelled', 'Deactivated'),
                   ),
-                  h('td', { 'data-label': 'Actions' }, toggle),
+                  h('td', { 'data-label': 'Actions' }, h('div', { class: 'btn-row' }, edit, toggle)),
                 );
               }),
             ),

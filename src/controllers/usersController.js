@@ -9,5 +9,5 @@ export async function create(req, res) {
 }
 
 export async function update(req, res) {
-  res.json({ user: await updateUser(req.db, req.user, req.valid.params.id, req.valid.body) });
+  res.json({ user: await updateUser(req.db, req.user, req.valid.params.id, req.valid.body, req.sessionToken) });
 }

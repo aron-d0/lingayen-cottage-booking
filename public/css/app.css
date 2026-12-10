@@ -1404,3 +1404,18 @@ main > .search-panel + section {
 .actions-list > :not(.btn) {
   flex-basis: 100%;
 }
+
+/* Owner's account editor: the optional password change sits in its own box. */
+.password-change {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px 4px;
+  margin: 4px 0 0;
+}
+.password-change legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+.password-change .hint:first-of-type {
+  margin-top: 0;
+}

@@ -107,23 +107,41 @@ export async function listUsers(db, { role, q, limit = 50, offset = 0 }) {
   return { users: rows.map(toUserDto), total };
 }
 
-/** Owner-only: activate/deactivate an account or change its role. */
-export async function updateUser(db, actor, id, { isActive, role }) {
+/**
+ * Owner-only account management: details (name, email, mobile), a new
+ * password, role, and active/deactivated. Only the fields sent change.
+ * A new password logs that person out everywhere, except the owner's own
+ * browser when they change their own password.
+ */
+export async function updateUser(db, actor, id, { isActive, role, name, email, phone, password, passwordConfirm }, currentToken = null) {
   const target = await getUser(db, id);
+  if ((password !== undefined || passwordConfirm !== undefined) && password !== passwordConfirm) {
+    const fields = password === undefined ? { password: 'Type the new password here too.' } : { passwordConfirm: "The two passwords don't match." };
+    throw badRequest('Please check the highlighted fields.', fields);
+  }
+  if (email !== undefined && email !== target.email) {
+    const taken = await get(db, 'SELECT id FROM users WHERE email = ? AND id != ?', [email, id]);
+    if (taken) throw conflict('Another account already uses that email.', { email: 'Already used by another account.' });
+  }
   if (target.id === actor.id && (isActive === false || (role && role !== 'owner'))) {
     // Otherwise the last owner could lock everyone out of the owner pages.
     throw conflict("You can't deactivate or demote your own account.");
   }
   if (role !== undefined && !ROLES.includes(role)) throw badRequest('Role must be owner, staff or guest.');
 
-  await run(db, 'UPDATE users SET is_active = COALESCE(?, is_active), role = COALESCE(?, role) WHERE id = ?', [
-    isActive === undefined ? null : Number(isActive),
-    role ?? null,
-    id,
-  ]);
+  const passwordHash = password === undefined ? null : await bcrypt.hash(password, config.bcryptRounds);
+  await run(
+    db,
+    `UPDATE users SET is_active = COALESCE(?, is_active), role = COALESCE(?, role), name = COALESCE(?, name),
+            email = COALESCE(?, email), phone = COALESCE(?, phone), password_hash = COALESCE(?, password_hash) WHERE id = ?`,
+    [isActive === undefined ? null : Number(isActive), role ?? null, name ?? null, email ?? null, phone ?? null, passwordHash, id],
+  );
   if (isActive === false) {
     // Log a deactivated account out everywhere, immediately.
     await run(db, 'DELETE FROM sessions WHERE user_id = ?', [id]);
+  } else if (passwordHash) {
+    // Anyone still logged in with the old password is logged out (but not the owner doing this, if it's their own).
+    await run(db, 'DELETE FROM sessions WHERE user_id = ? AND token_hash IS NOT ?', [id, currentToken ? hashToken(currentToken) : null]);
   }
   return getUser(db, id);
 }

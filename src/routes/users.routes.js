@@ -39,9 +39,15 @@ router.patch(
   '/:id',
   validate({
     params: idParam,
+    // Every field is optional: send only what changes. A blank password keeps the current one.
     body: {
       isActive: { type: 'boolean', label: 'Active' },
       role: { type: 'enum', values: ROLES, label: 'Role' },
+      name: { type: 'string', min: 2, max: 80, label: 'Full name' },
+      email: { type: 'email', label: 'Email' },
+      phone: { type: 'phone', label: 'Mobile number' },
+      password: { type: 'password', label: 'New password' },
+      passwordConfirm: { type: 'string', max: 128, label: 'Confirm new password' },
     },
   }),
   users.update,

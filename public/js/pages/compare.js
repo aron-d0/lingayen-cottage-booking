@@ -52,7 +52,7 @@ const ROWS = [
   [
     'Tests',
     'None.',
-    '212 automated tests (node:test): business rules, every status transition, API endpoints, mocked Xendit / Nager.Date / Open-Meteo, plus a real-browser walkthrough.',
+    '217 automated tests (node:test): business rules, every status transition, API endpoints, mocked Xendit / Nager.Date / Open-Meteo, plus a real-browser walkthrough.',
   ],
   ['Documentation', 'None.', 'README with all 16 required sections, endpoint table, architecture page, and comments in the code.'],
 ];

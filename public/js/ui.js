@@ -186,7 +186,8 @@ export function showFormErrors(form, error) {
   clearFormErrors(form);
   let firstInvalid = null;
   for (const [name, message] of Object.entries(error.fields ?? {})) {
-    const input = form.elements.namedItem(name);
+    // `form` may be a <form> or a part of one (a dialog's body), so look the field up by name.
+    const input = form.querySelector(`[name="${name}"]`);
     if (!input) continue;
     input.setAttribute('aria-invalid', 'true');
     const id = `${input.id || name}-error`;
