@@ -238,7 +238,7 @@ units (id, code UNIQUE, name, kind ∈ cottage|room, capacity, base_rate, descri
 audit_logs (id, actor_id → users, action, entity, entity_id, details JSON, created_at)
 ```
 
-**Sample data** (`npm run seed`, made-up names, reserved test email domains, bcrypt-hashed passwords; dates are laid out around the day the seed runs):
+**Sample data** (`npm run seed`, made-up names, reserved test email domains, bcrypt-hashed passwords; dates are laid out around the day the seed runs, so the payment and history counts shift a little from day to day):
 
 | Role / table                                                             | Records |
 | ------------------------------------------------------------------------ | ------- |
@@ -247,7 +247,7 @@ audit_logs (id, actor_id → users, action, entity, entity_id, details JSON, cre
 | Guest accounts                                                           | 22      |
 | Units (14 cottages, 8 rooms)                                             | 22      |
 | Bookings (past, in-house, arriving today, upcoming, cancelled, no-shows) | 150     |
-| Payments                                                                 | 170+    |
+| Payments                                                                 | ~170    |
 | Audit log entries (booking history)                                      | 570+    |
 
 The test suite (`test/seed.test.js`) checks that the sample data obeys the system's own rules: no overlapping stays, every confirmed booking has its down payment, every checked-out stay is fully paid, no booking exceeds its unit's capacity, all passwords hashed.
