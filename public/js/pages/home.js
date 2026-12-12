@@ -90,7 +90,7 @@ main.append(
     h(
       'p',
       { class: 'rates-note' },
-      `Cottages are for day use only (${STAY.cottage.hours}), priced per day. Rooms are overnight (check-in 2:00 PM, check-out 12:00 noon), priced per night. Weekends are +20% and Philippine holidays +30%.`,
+      `Cottages are for day use only (${STAY.cottage.hours}), priced per day. Rooms are overnight (check-in 2:00 PM, check-out 12:00 noon), priced per night. Philippine public holidays are +30%.`,
       user ? null : ' You can browse without an account.',
     ),
   ),
@@ -149,12 +149,8 @@ async function search() {
     resultsHeading.textContent = `${free} of ${data.results.length} ${what} free · ${stayRange(data.checkIn, data.checkOut, request.kind)}`;
 
     const notes = [];
-    if (data.surchargedNights.length) {
-      notes.push(
-        data.surchargedNights
-          .map((night) => `${formatShortDate(night.date)}: ${night.type === 'holiday' ? night.label : 'weekend'} rate`)
-          .join(' · '),
-      );
+    if (data.holidayNights.length) {
+      notes.push(data.holidayNights.map((night) => `${formatShortDate(night.date)}: holiday rate (${night.label})`).join(' · '));
     }
     if (data.holidaysDegraded) notes.push('Live holiday data is unavailable, so only fixed-date holidays are priced in.');
     resultsNote.replaceChildren(...notes.map((text) => h('small', {}, text)));

@@ -914,10 +914,6 @@ tbody tr:hover {
   border-radius: 4px;
   margin-left: 6px;
 }
-.tag-weekend {
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-}
 .tag-holiday {
   background: var(--coral-100);
   color: var(--money-due);
@@ -1162,9 +1158,6 @@ dialog .dialog-actions {
   min-height: 2px;
   position: relative;
 }
-.bar-chart .bar.weekend {
-  background: var(--accent-strong);
-}
 .bar-chart .bar:hover {
   background: var(--money-due);
 }
@@ -1174,28 +1167,6 @@ dialog .dialog-actions {
   font-size: 0.75rem;
   color: var(--text-muted);
   margin-top: 4px;
-}
-.hbars {
-  display: grid;
-  gap: 8px;
-}
-.hbar {
-  display: grid;
-  grid-template-columns: 120px 1fr auto;
-  gap: 10px;
-  align-items: center;
-  font-size: 0.9rem;
-}
-.hbar .track {
-  background: var(--surface-sunk);
-  border-radius: 99px;
-  height: 10px;
-  overflow: hidden;
-}
-.hbar .fill {
-  background: var(--accent);
-  height: 100%;
-  border-radius: 99px;
 }
 
 /* ---------- Tabs ---------- */

@@ -103,7 +103,7 @@ main.append(
         h('h1', {}, unit.name),
         h('p', {}, unit.description),
         h('p', { class: 'muted' }, `Up to ${unit.capacity} guests · ${unit.amenities.join(' · ')}`),
-        h('p', {}, h('strong', { class: 'money' }, peso(unit.baseRate)), ` per ${STAY[unit.kind].per} on weekdays · weekends +20% · holidays +30%`),
+        h('p', {}, h('strong', { class: 'money' }, peso(unit.baseRate)), ` per ${STAY[unit.kind].per} · Philippine holidays +30%`),
         h('p', { class: 'notice notice-info' }, STAY[unit.kind].rule),
       ),
       h(

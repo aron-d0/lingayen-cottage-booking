@@ -30,7 +30,7 @@ export const toPercent = (part, whole) => (whole > 0 ? Math.round((part / whole)
  */
 export async function getSummary(db, { from, to }) {
   const nightsInRange = nightsBetween(from, to);
-  const units = await all(db, 'SELECT id, code, name, kind FROM units WHERE is_active = 1');
+  const units = await all(db, 'SELECT id FROM units WHERE is_active = 1');
   const statusList = STAY_STATUSES.map(() => '?').join(', ');
   const stays = await all(
     db,
@@ -38,21 +38,10 @@ export async function getSummary(db, { from, to }) {
     [...STAY_STATUSES, to, from],
   );
 
-  // Booked nights per unit, built up in one pass over the stays.
-  const nightsByUnit = new Map(units.map((unit) => [unit.id, 0]));
+  // Booked cottage-days and room-nights, added up in one pass over the stays.
   let bookedUnitNights = 0;
-  for (const stay of stays) {
-    const nights = countOverlapNights(stay, from, to);
-    bookedUnitNights += nights;
-    nightsByUnit.set(stay.unit_id, (nightsByUnit.get(stay.unit_id) ?? 0) + nights);
-  }
-
+  for (const stay of stays) bookedUnitNights += countOverlapNights(stay, from, to);
   const capacityUnitNights = units.length * nightsInRange;
-  const byKind = { cottage: { booked: 0, capacity: 0 }, room: { booked: 0, capacity: 0 } };
-  for (const unit of units) {
-    byKind[unit.kind].booked += nightsByUnit.get(unit.id) ?? 0;
-    byKind[unit.kind].capacity += nightsInRange;
-  }
 
   // Occupancy per calendar night, for the chart.
   const occupancyByNight = eachNight(from, to).map((night) => {
@@ -63,29 +52,12 @@ export async function getSummary(db, { from, to }) {
   // Income = payments actually received in the window (by paid date, Manila time).
   const payments = await all(
     db,
-    `SELECT amount, method, channel, kind, substr(datetime(paid_at, '+8 hours'), 1, 10) AS paid_date
+    `SELECT amount, substr(datetime(paid_at, '+8 hours'), 1, 10) AS paid_date
        FROM payments WHERE status = 'paid' AND substr(datetime(paid_at, '+8 hours'), 1, 10) >= ?
         AND substr(datetime(paid_at, '+8 hours'), 1, 10) < ?`,
     [from, to],
   );
-  const incomeByMethod = {};
-  const incomeByKind = { down_payment: 0, balance: 0 };
-  let incomeTotal = 0;
-  for (const payment of payments) {
-    incomeTotal += payment.amount;
-    incomeByMethod[payment.method] = (incomeByMethod[payment.method] ?? 0) + payment.amount;
-    incomeByKind[payment.kind] += payment.amount;
-  }
-
-  const statusCounts = await all(db, 'SELECT status, COUNT(*) AS count FROM bookings WHERE check_in < ? AND ? < check_out GROUP BY status', [
-    to,
-    from,
-  ]);
-
-  const topUnits = units
-    .map((unit) => ({ code: unit.code, name: unit.name, kind: unit.kind, nights: nightsByUnit.get(unit.id) ?? 0 }))
-    .sort((a, b) => b.nights - a.nights)
-    .slice(0, 5);
+  const incomeTotal = payments.reduce((sum, payment) => sum + payment.amount, 0);
 
   return {
     range: { from, to, nights: nightsInRange },
@@ -93,19 +65,12 @@ export async function getSummary(db, { from, to }) {
       rate: toPercent(bookedUnitNights, capacityUnitNights),
       bookedUnitNights,
       capacityUnitNights,
-      byKind: Object.fromEntries(
-        Object.entries(byKind).map(([kind, { booked, capacity }]) => [kind, { booked, capacity, rate: toPercent(booked, capacity) }]),
-      ),
       byNight: occupancyByNight,
     },
     income: {
       total: incomeTotal,
       payments: payments.length,
-      byMethod: incomeByMethod,
-      byKind: incomeByKind,
     },
-    bookingsByStatus: Object.fromEntries(statusCounts.map((row) => [row.status, row.count])),
-    topUnits,
   };
 }
 

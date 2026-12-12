@@ -135,7 +135,7 @@ function planBookings(random, units, guestIds, today) {
     }
     const unit = units[unitIndex];
     let offset = script ? script.offset : Math.floor(random() * 75) - 40; // 40 days back to 35 ahead
-    // Beach demand is weekend-heavy (the reason weekend pricing exists), so
+    // Beach demand is weekend-heavy (the case: double bookings on weekends), so
     // most random stays are nudged to start on a Saturday.
     if (!script && random() < 0.6) {
       const weekday = new Date(`${addDays(today, offset)}T00:00:00Z`).getUTCDay();

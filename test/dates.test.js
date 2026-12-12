@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, eachNight, isWeekend, nightsBetween, parseIsoDate, rangesOverlap, todayInManila } from '../src/utils/dates.js';
+import { addDays, eachNight, nightsBetween, parseIsoDate, rangesOverlap, todayInManila } from '../src/utils/dates.js';
 
 describe('parseIsoDate', () => {
   test('accepts a real calendar date', () => {
@@ -32,17 +32,6 @@ describe('nightsBetween / eachNight / addDays', () => {
   test('boundary: same-day range has zero nights', () => {
     assert.equal(nightsBetween('2026-12-24', '2026-12-24'), 0);
     assert.deepEqual(eachNight('2026-12-24', '2026-12-24'), []);
-  });
-});
-
-describe('isWeekend', () => {
-  test('Saturday and Sunday are weekend days', () => {
-    assert.equal(isWeekend('2026-12-12'), true); // Saturday
-    assert.equal(isWeekend('2026-12-13'), true); // Sunday
-  });
-  test('Friday and Monday are not', () => {
-    assert.equal(isWeekend('2026-12-11'), false);
-    assert.equal(isWeekend('2026-12-14'), false);
   });
 });
 

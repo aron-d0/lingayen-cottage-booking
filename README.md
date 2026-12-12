@@ -4,7 +4,7 @@ Cottage and room bookings for a Lingayen beach resort, with live availability, h
 
 **Live system:** https://baybay-production.up.railway.app · **Architecture:** [`/architecture`](https://baybay-production.up.railway.app/architecture) ([docs/architecture.html](docs/architecture.html)) · **AI slop vs. engineered:** [`/compare`](https://baybay-production.up.railway.app/compare)
 
-![Node.js 22+](https://img.shields.io/badge/node-%3E%3D22-2b7448) ![Express 5](https://img.shields.io/badge/express-5-0e6b6a) ![Tests: 217 passing](https://img.shields.io/badge/tests-217%20passing-2b7448) ![Payments: test mode](https://img.shields.io/badge/payments-test%20mode-8f5d0c)
+![Node.js 22+](https://img.shields.io/badge/node-%3E%3D22-2b7448) ![Express 5](https://img.shields.io/badge/express-5-0e6b6a) ![Tests: 215 passing](https://img.shields.io/badge/tests-215%20passing-2b7448) ![Payments: test mode](https://img.shields.io/badge/payments-test%20mode-8f5d0c)
 
 ELEC3 Case Study **CS-22** · Group 13 · BSIT IV, Pangasinan State University · SY 2026-2027
 
@@ -17,7 +17,7 @@ ELEC3 Case Study **CS-22** · Group 13 · BSIT IV, Pangasinan State University �
 **Objectives**
 
 1. Make it impossible to book one cottage or room twice for the same date, even when two people press "Book" at the same moment.
-2. Show guests live availability and the exact price per day or night (weekday, weekend, holiday) before they commit.
+2. Show guests live availability and the exact price per day or night (base rate, or the holiday rate) before they commit.
 3. Confirm bookings with a 30% down payment, paid online (test mode) or at the front desk, and track every peso until check-out.
 4. Give the front desk one screen for today's arrivals, departures and in-house guests.
 5. Give the owner occupancy and income reports with a CSV export.
@@ -32,15 +32,15 @@ ELEC3 Case Study **CS-22** · Group 13 · BSIT IV, Pangasinan State University �
 
 ## 3. Features
 
-| Feature                                                                                                                                              | Screenshot                                                  |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| **Search by date.** Every cottage and room that fits the group, priced for the exact dates and marked free or booked, plus a 7-day beach forecast.   | ![Home: search results](docs/screenshots/home.png)          |
-| **Unit page.** Two-month availability calendar, day-by-day (cottage) or night-by-night (room) price with weekend and holiday tags, 30% down payment. | ![Unit page with quote](docs/screenshots/unit.png)          |
-| **Booking page.** Status, payments, full history; pay online, change dates (while unpaid), cancel, delete.                                           | ![Booking after payment](docs/screenshots/booking-paid.png) |
-| **Validation everywhere.** Each wrong field is named, on the page and in the API.                                                                    | ![Sign-up validation](docs/screenshots/validation.png)      |
-| **Front desk.** Arrivals, check-outs and in-house guests for today; searchable, filterable list of all bookings.                                     | ![Front desk](docs/screenshots/front-desk.png)              |
-| **Owner reports.** Occupancy (overall, per date, per type), income by method, busiest units, CSV export, light and dark mode.                        | ![Owner reports](docs/screenshots/owner-reports.png)        |
-| **Architecture and Compare pages,** inside the app.                                                                                                  | ![Architecture page](docs/screenshots/architecture.png)     |
+| Feature                                                                                                                                            | Screenshot                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **Search by date.** Every cottage and room that fits the group, priced for the exact dates and marked free or booked, plus a 7-day beach forecast. | ![Home: search results](docs/screenshots/home.png)          |
+| **Unit page.** Two-month availability calendar, day-by-day (cottage) or night-by-night (room) price with holiday tags, 30% down payment.           | ![Unit page with quote](docs/screenshots/unit.png)          |
+| **Booking page.** Status, payments, full history; pay online, change dates (while unpaid), cancel, delete.                                         | ![Booking after payment](docs/screenshots/booking-paid.png) |
+| **Validation everywhere.** Each wrong field is named, on the page and in the API.                                                                  | ![Sign-up validation](docs/screenshots/validation.png)      |
+| **Front desk.** Arrivals, check-outs and in-house guests for today; searchable, filterable list of all bookings.                                   | ![Front desk](docs/screenshots/front-desk.png)              |
+| **Owner reports.** Occupancy (overall and per date) and income received, CSV export, light and dark mode.                                          | ![Owner reports](docs/screenshots/owner-reports.png)        |
+| **Architecture and Compare pages,** inside the app.                                                                                                | ![Architecture page](docs/screenshots/architecture.png)     |
 
 **Cottages vs. rooms: how a stay is counted**
 
@@ -139,7 +139,7 @@ All endpoints are under `/api`, take and return JSON, and report errors as `{ "e
 | POST   | `/api/auth/logout`             | End the session                                                        | none                                                                            | `204`                                                                                                            | Any                               |
 | GET    | `/api/auth/me`                 | Who is logged in                                                       | none                                                                            | `200 { "user": { … } }` or `{ "user": null }`                                                                    | Public                            |
 | GET    | `/api/units`                   | Active cottages and rooms                                              | `?kind=cottage&guests=6`                                                        | `200 { "units": [ { "id": 1, "code": "C-01", "baseRate": 800, … } ] }`                                           | Public                            |
-| GET    | `/api/units/search`            | Units that fit, priced and marked free/booked                          | `?checkIn&checkOut&guests&kind`                                                 | `200 { "results": [ { "unit": {…}, "available": true, "total": 2880 } ], "surchargedNights": [...] }`            | Public                            |
+| GET    | `/api/units/search`            | Units that fit, priced and marked free/booked                          | `?checkIn&checkOut&guests&kind`                                                 | `200 { "results": [ { "unit": {…}, "available": true, "total": 2880 } ], "holidayNights": [...] }`               | Public                            |
 | GET    | `/api/units/quote`             | Price one stay night by night                                          | `?unitId&checkIn&checkOut&guests`                                               | `200 { "quote": { "breakdown": [...], "total": 10640, "downPayment": 3192, "available": true } }`                | Public                            |
 | GET    | `/api/units/:id`               | One unit                                                               | none                                                                            | `200 { "unit": {…} }` · `404`                                                                                    | Public                            |
 | GET    | `/api/units/:id/availability`  | Taken date ranges (no guest details)                                   | `?from&to`                                                                      | `200 { "booked": [ { "checkIn": "2026-12-24", "checkOut": "2026-12-26" } ] }`                                    | Public                            |
@@ -196,7 +196,7 @@ npm start                   # installs dependencies (prestart), then starts on h
 # or, while developing:
 npm run dev                 # restarts on every file save (node --watch, reads .env)
 
-npm test                    # 217 tests, about 3 seconds, no internet needed
+npm test                    # 215 tests, about 3 seconds, no internet needed
 npm run seed                # reset the database to the sample data
 npm run test:slop           # the same booking tests against the AI-slop version (most fail, on purpose)
 ```
@@ -271,11 +271,11 @@ npm test                          # runs every test/*.test.js with node --test
 npm test > docs/test-results.txt  # saved output: docs/test-results.txt
 ```
 
-**217 tests, all passing** ([docs/test-results.txt](docs/test-results.txt)):
+**215 tests, all passing** ([docs/test-results.txt](docs/test-results.txt)):
 
 | File                                       | Covers                                                                                                                                                                                        |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `test/pricing.test.js`                     | Weekday/weekend/holiday rates, no stacked surcharges, down-payment rounding, date rules with boundary cases (today, 14 nights, 365 days ahead)                                                |
+| `test/pricing.test.js`                     | Base and holiday rates (no weekend surcharge), down-payment rounding, date rules with boundary cases (today, 14 nights, 365 days ahead)                                                       |
 | `test/bookingRules.test.js`                | Every one of the 49 status pairs, plus the business rules (down payment before confirm, check-in date, balance before check-out, guest cancel cut-off)                                        |
 | `test/dates.test.js`, `test/utils.test.js` | Date math (leap years, Feb 31, year boundaries, Manila time), PH phone/email/password rules, cookies, booking codes, CSV escaping and formula injection                                       |
 | `test/externalApis.test.js`                | Nager.Date, Open-Meteo and Xendit with **`mock.method(globalThis, 'fetch')`**: resolved and rejected Promises, timeouts, 500s, caching, 60 s failure back-off, request de-duplication         |
@@ -323,7 +323,7 @@ The "before" was generated by an AI tool from one short prompt (_"Make a booking
 | Accessibility  | Placeholder-only inputs, low contrast, `alert()` pop-ups                  | Labelled fields with linked errors, focus styles, skip link, themed dialogs, contrast in both themes |
 | Responsiveness | `min-width: 1200px`: cut off on phones                                    | Fluid layout, tables become cards, tested at 390 px                                                  |
 | Performance    | Four large third-party stock photos per visit                             | Self-hosted fonts, SVG art, cached API results, failure back-off                                     |
-| Tests          | None                                                                      | 217 automated tests + real-browser walkthrough                                                       |
+| Tests          | None                                                                      | 215 automated tests + real-browser walkthrough                                                       |
 | Documentation  | None                                                                      | This README, architecture page, code comments                                                        |
 
 ## 15. AI usage disclosure

@@ -99,8 +99,8 @@ export async function searchStays(db, { checkIn, checkOut, guests, kind }, today
   );
   // Available first, then cheapest.
   results.sort((a, b) => Number(b.available) - Number(a.available) || a.total - b.total);
-  const surchargedNights = quoteStay({ baseRate: 1000, checkIn, checkOut, holidays }).breakdown.filter((night) => night.type !== 'regular');
-  return { checkIn, checkOut, guests, results, surchargedNights, holidaysDegraded: degraded };
+  const holidayNights = quoteStay({ baseRate: 1000, checkIn, checkOut, holidays }).breakdown.filter((night) => night.type === 'holiday');
+  return { checkIn, checkOut, guests, results, holidayNights, holidaysDegraded: degraded };
 }
 
 /** Resolve whose booking this is: a guest books for themselves; staff book on behalf of a registered guest. */

@@ -72,28 +72,15 @@ function initReports() {
     try {
       const data = await get(`/api/reports/summary${query({ from: from.value, to: to.value })}`);
       body.removeAttribute('aria-busy');
-      const stays = ['confirmed', 'checked_in', 'checked_out'].reduce((sum, status) => sum + (data.bookingsByStatus[status] ?? 0), 0);
-      const lost = (data.bookingsByStatus.cancelled ?? 0) + (data.bookingsByStatus.no_show ?? 0) + (data.bookingsByStatus.expired ?? 0);
-      const maxIncome = Math.max(1, ...Object.values(data.income.byMethod));
-
-      // Scale the chart to the busiest night so quiet months are still readable; the axis label says so.
+      // Scale the chart to the busiest date so quiet months are still readable; the label says so.
       const peak = Math.max(10, ...data.occupancy.byNight.map((night) => night.rate));
       const bars = data.occupancy.byNight.map((night) => {
-        const weekday = new Date(`${night.date}T00:00:00Z`).getUTCDay();
-        const bar = h('div', {
-          class: `bar${weekday === 0 || weekday === 6 ? ' weekend' : ''}`,
-          title: `${formatShortDate(night.date)}: ${night.occupied} units (${night.rate}%)`,
-        });
+        const bar = h('div', { class: 'bar', title: `${formatShortDate(night.date)}: ${night.occupied} units (${night.rate}%)` });
         bar.style.height = `${(night.rate / peak) * 100}%`; // set through the DOM, which the Content Security Policy allows
         return bar;
       });
 
-      const hbar = (label, value, max, display) => {
-        const fill = h('div', { class: 'fill' });
-        fill.style.width = `${(value / max) * 100}%`;
-        return h('div', { class: 'hbar' }, h('span', {}, label), h('div', { class: 'track' }, fill), h('span', { class: 'money' }, display));
-      };
-
+      // The case asks for an occupancy and income report: these two figures, plus occupancy per date.
       body.replaceChildren(
         h(
           'div',
@@ -112,89 +99,19 @@ function initReports() {
             h('div', { class: 'value money' }, peso(data.income.total)),
             h('div', { class: 'sub' }, `${data.income.payments} payments`),
           ),
-          h(
-            'div',
-            { class: 'kpi' },
-            h('div', { class: 'label' }, 'Stays'),
-            h('div', { class: 'value' }, String(stays)),
-            h('div', { class: 'sub' }, `${data.bookingsByStatus.pending ?? 0} awaiting down payment`),
-          ),
-          h(
-            'div',
-            { class: 'kpi' },
-            h('div', { class: 'label' }, 'Cancelled, no-show or expired'),
-            h('div', { class: 'value' }, String(lost)),
-            h('div', { class: 'sub' }, 'in this period'),
-          ),
         ),
         h(
-          'div',
-          { class: 'split' },
-          h(
-            'section',
-            { class: 'card' },
-            h('div', { class: 'card-title' }, h('h2', {}, 'Occupancy by date'), h('small', {}, `busiest date: ${peak}% · darker bars are weekends`)),
-            data.occupancy.byNight.length
-              ? h('div', { class: 'bar-chart', role: 'img', 'aria-label': `Occupancy per date, averaging ${data.occupancy.rate}%` }, bars)
-              : h('p', {}, 'No dates in range.'),
-            h(
-              'div',
-              { class: 'chart-axis' },
-              h('span', {}, formatShortDate(data.range.from)),
-              h('span', {}, formatShortDate(addDays(data.range.to, -1))),
-            ),
-          ),
+          'section',
+          { class: 'card' },
+          h('div', { class: 'card-title' }, h('h2', {}, 'Occupancy by date'), h('small', {}, `scaled to the busiest date: ${peak}%`)),
+          data.occupancy.byNight.length
+            ? h('div', { class: 'bar-chart', role: 'img', 'aria-label': `Occupancy per date, averaging ${data.occupancy.rate}%` }, bars)
+            : h('p', {}, 'No dates in range.'),
           h(
             'div',
-            { class: 'stack' },
-            h(
-              'section',
-              { class: 'card' },
-              h('h2', {}, 'Income by method'),
-              h(
-                'div',
-                { class: 'hbars' },
-                Object.entries(data.income.byMethod).length
-                  ? Object.entries(data.income.byMethod).map(([method, amount]) =>
-                      hbar(
-                        { cash: 'Cash', gcash: 'GCash (desk)', bank_transfer: 'Bank transfer', online: 'Online' }[method] ?? method,
-                        amount,
-                        maxIncome,
-                        peso(amount),
-                      ),
-                    )
-                  : h('p', { class: 'muted' }, 'No payments in this period.'),
-              ),
-            ),
-            h(
-              'section',
-              { class: 'card' },
-              h('h2', {}, 'Occupancy by type'),
-              h(
-                'div',
-                { class: 'hbars' },
-                Object.entries(data.occupancy.byKind).map(([kind, stats]) =>
-                  hbar(kind === 'cottage' ? 'Cottages' : 'Rooms', stats.rate, 100, `${stats.rate}%`),
-                ),
-              ),
-            ),
-            h(
-              'section',
-              { class: 'card' },
-              h('h2', {}, 'Busiest units'),
-              h(
-                'ol',
-                { class: 'mini-list' },
-                data.topUnits.map((unit) =>
-                  h(
-                    'li',
-                    {},
-                    h('span', {}, `${unit.code} ${unit.name}`),
-                    h('span', {}, `${unit.nights} ${unit.kind === 'cottage' ? 'days' : 'nights'}`),
-                  ),
-                ),
-              ),
-            ),
+            { class: 'chart-axis' },
+            h('span', {}, formatShortDate(data.range.from)),
+            h('span', {}, formatShortDate(addDays(data.range.to, -1))),
           ),
         ),
       );

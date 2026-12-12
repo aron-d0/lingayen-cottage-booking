@@ -82,7 +82,7 @@ describe('POST /api/bookings', () => {
     assert.equal(result.status, 201);
     assert.equal(result.headers.get('location'), `/api/bookings/${result.body.booking.id}`);
     assert.equal(result.body.booking.status, 'pending');
-    assert.ok(result.body.booking.totalAmount >= 5600); // 2 nights × ₱2,800, plus any weekend surcharge
+    assert.ok(result.body.booking.totalAmount >= 5600); // 2 nights × ₱2,800, plus any holiday rate
     assert.equal(result.body.booking.downPayment, Math.round(result.body.booking.totalAmount * 0.3));
   });
 

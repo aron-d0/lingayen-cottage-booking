@@ -6,11 +6,12 @@ import { addDays } from '../src/utils/dates.js';
 const holidays = new Map([['2026-12-25', 'Christmas Day']]);
 
 describe('nightlyRate', () => {
-  test('a weekday night costs the base rate', () => {
-    assert.deepEqual(nightlyRate(1000, '2026-12-09', holidays), { date: '2026-12-09', type: 'regular', label: 'Weekday', rate: 1000 });
+  test('a regular day costs the base rate', () => {
+    assert.deepEqual(nightlyRate(1000, '2026-12-09', holidays), { date: '2026-12-09', type: 'regular', label: 'Regular', rate: 1000 });
   });
-  test('a weekend night adds the weekend surcharge', () => {
-    assert.equal(nightlyRate(1000, '2026-12-12', holidays).rate, 1000 * (1 + PRICING_RULES.weekendSurcharge));
+  test('a Saturday that is not a holiday also costs the base rate (no weekend surcharge)', () => {
+    assert.equal(nightlyRate(1000, '2026-12-12', holidays).rate, 1000);
+    assert.equal(PRICING_RULES.weekendSurcharge, undefined);
   });
   test('a holiday adds the holiday surcharge', () => {
     const night = nightlyRate(1000, '2026-12-25', holidays);
@@ -18,18 +19,17 @@ describe('nightlyRate', () => {
     assert.equal(night.label, 'Christmas Day');
     assert.equal(night.rate, 1300);
   });
-  test('boundary: a holiday on a weekend is charged the holiday rate once, never both surcharges stacked', () => {
-    const weekendHoliday = new Map([['2026-12-26', 'Test holiday on a Saturday']]);
-    assert.equal(nightlyRate(1000, '2026-12-26', weekendHoliday).rate, 1300);
+  test('boundary: the day after a holiday is back to the base rate', () => {
+    assert.equal(nightlyRate(1000, '2026-12-26', holidays).rate, 1000);
   });
 });
 
 describe('quoteStay', () => {
   test('totals each night and takes 30% as the down payment', () => {
-    // Thu 24 (weekday 2800) + Fri 25 Christmas (3640) + Sat 26 weekend (3360)
+    // Thu 24 (2800) + Fri 25 Christmas (3640, +30%) + Sat 26 (2800)
     const quote = quoteStay({ baseRate: 2800, checkIn: '2026-12-24', checkOut: '2026-12-27', holidays });
     assert.equal(quote.nights, 3);
-    assert.equal(quote.total, 2800 + 3640 + 3360);
+    assert.equal(quote.total, 2800 + 3640 + 2800);
     assert.equal(quote.downPayment, Math.round(quote.total * 0.3));
     assert.equal(quote.balance, quote.total - quote.downPayment);
   });

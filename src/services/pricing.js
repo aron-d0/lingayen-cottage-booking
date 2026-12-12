@@ -1,5 +1,5 @@
 import { badRequest } from '../utils/httpError.js';
-import { addDays, eachNight, isWeekend, nightsBetween, parseIsoDate } from '../utils/dates.js';
+import { addDays, eachNight, nightsBetween, parseIsoDate } from '../utils/dates.js';
 import { roundPeso } from '../utils/money.js';
 
 // Pricing rules for every stay. The browser only ever *displays* these
@@ -7,8 +7,7 @@ import { roundPeso } from '../utils/money.js';
 // booking is saved, so a tampered request can't lower the price.
 
 export const PRICING_RULES = Object.freeze({
-  weekendSurcharge: 0.2, // Saturdays and Sundays: +20%
-  holidaySurcharge: 0.3, // Philippine public holidays: +30% (replaces the weekend surcharge, never stacks)
+  holidaySurcharge: 0.3, // Philippine public holidays (Nager.Date): +30%; every other day is the base rate
   downPaymentRate: 0.3, // 30% of the total confirms a booking
 });
 
@@ -44,7 +43,7 @@ export function validateStayDates(checkIn, checkOut, today, kind) {
   return nights;
 }
 
-/** The rate for one day (cottage) or night (room), and why. Holidays win over weekends. */
+/** The rate for one day (cottage) or night (room), and why: a holiday rate, or the unit's base rate. */
 export function nightlyRate(baseRate, date, holidays) {
   if (holidays.has(date)) {
     return {
@@ -54,16 +53,13 @@ export function nightlyRate(baseRate, date, holidays) {
       rate: roundPeso(baseRate * (1 + PRICING_RULES.holidaySurcharge)),
     };
   }
-  if (isWeekend(date)) {
-    return { date, type: 'weekend', label: 'Weekend', rate: roundPeso(baseRate * (1 + PRICING_RULES.weekendSurcharge)) };
-  }
-  return { date, type: 'regular', label: 'Weekday', rate: baseRate };
+  return { date, type: 'regular', label: 'Regular', rate: baseRate };
 }
 
 /**
  * Price a stay day by day: each cottage day or room night is priced on its own date.
  *
- * @param {number} baseRate             the unit's weekday rate in pesos
+ * @param {number} baseRate             the unit's base rate in pesos
  * @param {string} checkIn / checkOut   "YYYY-MM-DD"
  * @param {Map<string,string>} holidays date → holiday name
  * @returns {{ nights, breakdown, total, downPayment, balance }}

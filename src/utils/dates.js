@@ -39,12 +39,6 @@ export function eachNight(checkIn, checkOut) {
   return nights;
 }
 
-/** Saturday and Sunday are weekend days at the resort (day-trippers peak then). */
-export function isWeekend(isoDate) {
-  const weekday = parseIsoDate(isoDate).getUTCDay();
-  return weekday === 0 || weekday === 6;
-}
-
 /**
  * Two stays overlap when each starts before the other ends. Check-out day
  * is free for the next guest, so 24→26 and 26→28 do NOT overlap: that
