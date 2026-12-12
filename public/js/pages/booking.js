@@ -155,7 +155,7 @@ function historyCard(history, kind) {
     if (entry.action === 'payment.received')
       return `${peso(details.amount)} ${details.kind === 'down_payment' ? 'down payment' : 'balance'} via ${METHOD_LABELS[details.method] ?? details.method}${details.channel ? ` · ${details.channel}` : ''}`;
     if (entry.action === 'booking.updated')
-      return `${details.to?.checkIn ? stayRange(details.to.checkIn, details.to.checkOut, kind) : 'Dates unchanged'}, ${details.to?.guests} guests`;
+      return `${details.to?.checkIn ? stayRange(details.to.checkIn, details.to.checkOut, kind) : 'Dates unchanged'}, ${details.to?.guests} guest${details.to?.guests === 1 ? '' : 's'}`;
     return '';
   };
   return h(

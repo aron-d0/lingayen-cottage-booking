@@ -11,7 +11,7 @@ const unitBody = {
   name: { type: 'string', required: true, min: 3, max: 60, label: 'Name' },
   kind: { type: 'enum', required: true, values: UNIT_KINDS, label: 'Type' },
   capacity: { type: 'int', required: true, min: 1, max: 40, label: 'Capacity' },
-  baseRate: { type: 'int', required: true, min: 100, max: 100000, label: 'Weekday rate' },
+  baseRate: { type: 'int', required: true, min: 100, max: 100000, label: 'Base rate' },
   description: { type: 'string', max: 500, label: 'Description' },
   amenities: { type: 'stringList', max: 12, label: 'Amenities' },
   isActive: { type: 'boolean', label: 'Active' },

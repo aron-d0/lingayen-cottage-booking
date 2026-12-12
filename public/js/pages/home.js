@@ -118,12 +118,7 @@ function unitCard(entry, search) {
       h('div', {}, h('div', { class: 'code' }, unit.code), h('h3', {}, unit.name)),
       entry.available ? null : h('span', { class: 'badge badge-cancelled' }, 'Booked'),
     ),
-    h(
-      'div',
-      { class: 'facts' },
-      h('span', {}, `Up to ${unit.capacity} guests`),
-      h('span', {}, `${peso(unit.baseRate)} / ${STAY[unit.kind].per} on weekdays`),
-    ),
+    h('div', { class: 'facts' }, h('span', {}, `Up to ${unit.capacity} guests`), h('span', {}, `${peso(unit.baseRate)} / ${STAY[unit.kind].per}`)),
     h('div', { class: 'facts' }, unit.amenities.slice(0, 3).join(' · ')),
     h(
       'div',

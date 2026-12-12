@@ -68,7 +68,7 @@ export const LAST_NAMES = [
   'Peñaranda',
 ];
 
-/** [code prefix, name, kind, how many, capacity, weekday rate, description, amenities] */
+/** [code prefix, name, kind, how many, capacity, base rate, description, amenities] */
 export const UNIT_TYPES = [
   [
     'C',

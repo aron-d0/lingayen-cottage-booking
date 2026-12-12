@@ -109,7 +109,7 @@ main.append(
       h(
         'section',
         { class: 'card', 'aria-label': 'Availability' },
-        h('div', { class: 'card-title' }, h('h2', {}, 'Availability')),
+        h('div', { class: 'card-title' }, h('h2', {}, 'Availability'), h('small', {}, 'Click a free day to choose it')),
         calendars,
         h(
           'div',
@@ -139,14 +139,39 @@ function monthGrid(firstOfMonth) {
     const { checkIn, checkOut } = dates();
     const selected = date >= checkIn && date < checkOut;
     const classes = ['cell', date < today ? 'past' : '', isBooked(date) ? 'booked' : '', selected ? 'selected' : ''].filter(Boolean).join(' ');
-    cells.push(h('div', { class: classes, title: `${formatShortDate(date)}${isBooked(date) ? ' · booked' : ''}` }, String(day)));
+    const label = `${formatShortDate(date)}${isBooked(date) ? ' · booked' : ''}`;
+    if (date >= today && !isBooked(date)) {
+      // A free day is a button: clicking it makes that day the (first) date of the stay.
+      const pick = h('button', { type: 'button', class: classes, title: `Choose ${label}`, 'aria-pressed': String(selected) }, String(day));
+      pick.addEventListener('click', () => chooseDate(date));
+      cells.push(pick);
+    } else {
+      cells.push(h('div', { class: classes, title: label }, String(day)));
+    }
   }
   return h(
     'div',
     { class: 'month' },
     h('h3', {}, title),
-    h('div', { class: 'month-grid', role: 'img', 'aria-label': `${title} availability` }, cells),
+    h('div', { class: 'month-grid', role: 'group', 'aria-label': `${title} availability` }, cells),
   );
+}
+
+/** Put a date picked in the calendar into the form, as if the guest had typed it. */
+function chooseDate(date) {
+  const [start] = stay.inputs;
+  start.value = date;
+  start.dispatchEvent(new Event('change')); // keeps a room's check-out after check-in, then re-prices
+}
+
+// Opened without dates (not from a search): start on the first free day, not on a booked one.
+let pickedFirstFreeDay = Boolean(params().get('checkIn'));
+function moveOffBookedDefault() {
+  if (pickedFirstFreeDay) return;
+  pickedFirstFreeDay = true;
+  let date = dates().checkIn;
+  for (let tries = 0; tries < 60 && isBooked(date); tries += 1) date = addDays(date, 1);
+  if (date !== dates().checkIn && !isBooked(date)) chooseDate(date);
 }
 
 async function loadCalendar() {
@@ -156,6 +181,7 @@ async function loadCalendar() {
   try {
     ({ booked: bookedRanges } = await get(`/api/units/${unit.id}/availability${query({ from: firstMonth, to: end })}`));
     calendars.replaceChildren(monthGrid(firstMonth), monthGrid(secondMonth));
+    moveOffBookedDefault();
   } catch (error) {
     showError(calendars, error, loadCalendar);
   }

@@ -2,7 +2,9 @@ import { get, query } from '../api.js';
 import { initPage } from '../layout.js';
 import { $, h, nightsLabel, peso, showEmpty, showError, showLoading, stayRange, statusBadge, todayManila } from '../ui.js';
 
-// A guest's bookings: upcoming first, then past stays.
+// A guest's bookings: upcoming first, then past stays (the latest few, with a button for the rest).
+
+const PAST_SHOWN = 6;
 
 await initPage({ roles: ['guest'] });
 const main = $('main');
@@ -37,7 +39,7 @@ function card(booking) {
       { class: 'facts' },
       h('span', {}, stayRange(booking.checkIn, booking.checkOut, booking.unit.kind)),
       h('span', {}, nightsLabel(booking.nights, booking.unit.kind)),
-      h('span', {}, `${booking.guests} guests`),
+      h('span', {}, `${booking.guests} guest${booking.guests === 1 ? '' : 's'}`),
     ),
     h(
       'div',
@@ -84,7 +86,15 @@ async function load() {
     }
     if (done.length) {
       past.removeAttribute('aria-busy');
-      past.replaceChildren(...done.map(card));
+      past.replaceChildren(...done.slice(0, PAST_SHOWN).map(card));
+      if (done.length > PAST_SHOWN) {
+        const more = h('button', { class: 'btn btn-secondary', type: 'button' }, `Show all ${done.length} past bookings`);
+        more.addEventListener('click', () => {
+          past.replaceChildren(...done.map(card));
+          more.remove();
+        });
+        past.after(more);
+      }
     } else {
       showEmpty(past, 'No past stays yet');
     }

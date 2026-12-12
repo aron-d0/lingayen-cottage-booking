@@ -27,5 +27,3 @@ export function passwordProblem(password) {
   if (!/[a-z]/i.test(password) || !/\d/.test(password)) return 'Password must include at least one letter and one number.';
   return null;
 }
-
-export const isPositiveInt = (value) => Number.isInteger(value) && value > 0;

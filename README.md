@@ -32,15 +32,15 @@ ELEC3 Case Study **CS-22** · Group 13 · BSIT IV, Pangasinan State University �
 
 ## 3. Features
 
-| Feature                                                                                                                                            | Screenshot                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| **Search by date.** Every cottage and room that fits the group, priced for the exact dates and marked free or booked, plus a 7-day beach forecast. | ![Home: search results](docs/screenshots/home.png)          |
-| **Unit page.** Two-month availability calendar, day-by-day (cottage) or night-by-night (room) price with holiday tags, 30% down payment.           | ![Unit page with quote](docs/screenshots/unit.png)          |
-| **Booking page.** Status, payments, full history; pay online, change dates (while unpaid), cancel, delete.                                         | ![Booking after payment](docs/screenshots/booking-paid.png) |
-| **Validation everywhere.** Each wrong field is named, on the page and in the API.                                                                  | ![Sign-up validation](docs/screenshots/validation.png)      |
-| **Front desk.** Arrivals, check-outs and in-house guests for today; searchable, filterable list of all bookings.                                   | ![Front desk](docs/screenshots/front-desk.png)              |
-| **Owner reports.** Occupancy (overall and per date) and income received, CSV export, light and dark mode.                                          | ![Owner reports](docs/screenshots/owner-reports.png)        |
-| **Architecture and Compare pages,** inside the app.                                                                                                | ![Architecture page](docs/screenshots/architecture.png)     |
+| Feature                                                                                                                                                                  | Screenshot                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| **Search by date.** Every cottage and room that fits the group, priced for the exact dates and marked free or booked, plus a 7-day beach forecast.                       | ![Home: search results](docs/screenshots/home.png)          |
+| **Unit page.** Two-month availability calendar (click a free day to choose it), day-by-day (cottage) or night-by-night (room) price with holiday tags, 30% down payment. | ![Unit page with quote](docs/screenshots/unit.png)          |
+| **Booking page.** Status, payments, full history; pay online, change dates (while unpaid), cancel, delete.                                                               | ![Booking after payment](docs/screenshots/booking-paid.png) |
+| **Validation everywhere.** Each wrong field is named, on the page and in the API.                                                                                        | ![Sign-up validation](docs/screenshots/validation.png)      |
+| **Front desk.** Arrivals, check-outs and in-house guests for today; searchable, filterable list of all bookings.                                                         | ![Front desk](docs/screenshots/front-desk.png)              |
+| **Owner reports.** Occupancy (overall and per date) and income received, CSV export, light and dark mode.                                                                | ![Owner reports](docs/screenshots/owner-reports.png)        |
+| **Architecture and Compare pages,** inside the app.                                                                                                                      | ![Architecture page](docs/screenshots/architecture.png)     |
 
 **Cottages vs. rooms: how a stay is counted**
 

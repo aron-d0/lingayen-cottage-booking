@@ -947,6 +947,21 @@ tbody tr:hover {
   border-radius: 5px;
   background: var(--surface-sunk);
 }
+/* Free days are buttons (click to choose); they look like the other days until hovered. */
+.month-grid button.cell {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+}
+.month-grid button.cell:hover {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.month-grid button.cell:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
 .month-grid .cell.empty {
   background: transparent;
 }
