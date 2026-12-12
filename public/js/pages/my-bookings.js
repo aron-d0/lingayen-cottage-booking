@@ -1,6 +1,6 @@
 import { get, query } from '../api.js';
 import { initPage } from '../layout.js';
-import { $, h, nightsLabel, peso, showEmpty, showError, showLoading, stayRange, statusBadge, todayManila } from '../ui.js';
+import { $, daysLabel, h, peso, showEmpty, showError, showLoading, stayRange, statusBadge, todayManila } from '../ui.js';
 
 // A guest's bookings: upcoming first, then past stays (the latest few, with a button for the rest).
 
@@ -37,8 +37,8 @@ function card(booking) {
     h(
       'div',
       { class: 'facts' },
-      h('span', {}, stayRange(booking.checkIn, booking.checkOut, booking.unit.kind)),
-      h('span', {}, nightsLabel(booking.nights, booking.unit.kind)),
+      h('span', {}, stayRange(booking.checkIn, booking.checkOut)),
+      h('span', {}, daysLabel(booking.nights)),
       h('span', {}, `${booking.guests} guest${booking.guests === 1 ? '' : 's'}`),
     ),
     h(
@@ -80,7 +80,7 @@ async function load() {
       showEmpty(
         upcoming,
         'No upcoming stays',
-        'Find a cottage for your next beach day.',
+        'Find a cottage or room for your next stay.',
         h('a', { class: 'btn btn-primary', href: '/' }, 'Check availability'),
       );
     }

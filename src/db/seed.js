@@ -115,13 +115,13 @@ function planBookings(random, units, guestIds, today) {
   const plans = [];
 
   // A few guaranteed scenarios first, so the demo always has them.
-  // `nights` is days of use for a cottage and nights for a room.
+  // `nights` is the number of days booked (check-out day not counted).
   const scripted = [
-    { kind: 'cottage', offset: 0, nights: 1, status: 'confirmed' }, // day trip today
+    { kind: 'cottage', offset: 0, nights: 1, status: 'confirmed' }, // arriving today
     { kind: 'room', offset: 0, nights: 2, status: 'pending' }, // arriving today, not yet paid
     { kind: 'room', offset: -1, nights: 3, status: 'checked_in' }, // in-house
-    { kind: 'room', offset: -2, nights: 2, status: 'checked_in' }, // checking out today by noon
-    { kind: 'cottage', offset: -1, nights: 2, status: 'checked_in' }, // 2nd of 2 beach days: leaves at 5 PM
+    { kind: 'room', offset: -2, nights: 2, status: 'checked_in' }, // checking out today
+    { kind: 'cottage', offset: -1, nights: 2, status: 'checked_in' }, // checks out tomorrow
   ];
 
   let attempts = 0;

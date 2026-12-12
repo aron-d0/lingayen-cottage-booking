@@ -10,6 +10,7 @@ import {
   h,
   peso,
   showEmpty,
+  showActionError,
   showError,
   showLoading,
   statusBadge,
@@ -90,7 +91,7 @@ function initReports() {
             { class: 'kpi' },
             h('div', { class: 'label' }, 'Occupancy'),
             h('div', { class: 'value' }, `${data.occupancy.rate}%`),
-            h('div', { class: 'sub' }, `${data.occupancy.bookedUnitNights} of ${data.occupancy.capacityUnitNights} cottage-days and room-nights`),
+            h('div', { class: 'sub' }, `${data.occupancy.bookedUnitNights} of ${data.occupancy.capacityUnitNights} days booked across all units`),
           ),
           h(
             'div',
@@ -133,8 +134,8 @@ function unitForm(unit) {
   const kind = h(
     'select',
     { name: 'kind' },
-    h('option', { value: 'cottage', selected: unit?.kind === 'cottage' }, 'Cottage (day use)'),
-    h('option', { value: 'room', selected: unit?.kind === 'room' }, 'Room (overnight)'),
+    h('option', { value: 'cottage', selected: unit?.kind === 'cottage' }, 'Cottage'),
+    h('option', { value: 'room', selected: unit?.kind === 'room' }, 'Room'),
   );
   const active = h(
     'select',
@@ -144,18 +145,13 @@ function unitForm(unit) {
   );
   return {
     fields: [
-      h(
-        'div',
-        { class: 'form-grid' },
-        field('Code', input('code', { maxlength: '12', placeholder: 'C-15' })),
-        field('Type', kind, 'Cottages: 8 AM–5 PM, per day. Rooms: per night.'),
-      ),
+      h('div', { class: 'form-grid' }, field('Code', input('code', { maxlength: '12', placeholder: 'C-15' })), field('Type', kind)),
       field('Name', input('name', { maxlength: '60' })),
       h(
         'div',
         { class: 'form-grid' },
         field('Capacity', input('capacity', { type: 'number', min: '1', max: '40' })),
-        field('Base rate (₱)', input('baseRate', { type: 'number', min: '100', step: '50' }), 'Per day for a cottage, per night for a room'),
+        field('Base rate (₱)', input('baseRate', { type: 'number', min: '100', step: '50' }), 'Charged per day of the stay'),
       ),
       field('Description', h('textarea', { name: 'description', maxlength: '500' }, unit?.description ?? '')),
       field('Amenities', input('amenities', { value: (unit?.amenities ?? []).join(', ') }), 'Separate with commas'),
@@ -254,7 +250,7 @@ function initUnits() {
                       toast(`${unit.code} deleted.`);
                       load();
                     } catch (error) {
-                      toast(error.message, { error: true, timeout: 7000 });
+                      showActionError(remove, error.message); // e.g. has bookings: deactivate instead
                     }
                   });
                 });
@@ -433,7 +429,7 @@ function initAccounts() {
                       toast(account.isActive ? 'Account deactivated.' : 'Account reactivated.');
                       load();
                     } catch (error) {
-                      toast(error.message, { error: true });
+                      showActionError(toggle, error.message);
                     }
                   });
                 });

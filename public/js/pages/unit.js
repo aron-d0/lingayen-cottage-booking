@@ -8,13 +8,14 @@ import {
   field,
   formatShortDate,
   h,
-  nightsLabel,
+  daysLabel,
+  markField,
+  KIND_LABELS,
   params,
   peso,
   showError,
   showFormErrors,
   showLoading,
-  STAY,
   stayInputs,
   stopPage,
   todayManila,
@@ -43,8 +44,8 @@ main.removeAttribute('aria-busy');
 main.replaceChildren(); // clear the loading placeholders
 
 const initialCheckIn = params().get('checkIn') ?? addDays(today, 1);
-// A cottage asks for a date and a number of days; a room for check-in and check-out (see STAY in ui.js).
-const stay = stayInputs(unit.kind, { checkIn: initialCheckIn, checkOut: params().get('checkOut') ?? addDays(initialCheckIn, 1), today });
+// Cottages and rooms are booked the same way: check-in and check-out dates (see stayInputs in ui.js).
+const stay = stayInputs({ checkIn: initialCheckIn, checkOut: params().get('checkOut') ?? addDays(initialCheckIn, 1), today });
 const dates = () => stay.read();
 const guests = h('input', {
   type: 'number',
@@ -99,12 +100,12 @@ main.append(
         'section',
         { class: 'card' },
         unitArt(unit.kind),
-        h('div', { class: 'code muted' }, `${unit.code} · ${STAY[unit.kind].kindLabel}`),
+        h('div', { class: 'code muted' }, `${unit.code} · ${KIND_LABELS[unit.kind]}`),
         h('h1', {}, unit.name),
         h('p', {}, unit.description),
         h('p', { class: 'muted' }, `Up to ${unit.capacity} guests · ${unit.amenities.join(' · ')}`),
-        h('p', {}, h('strong', { class: 'money' }, peso(unit.baseRate)), ` per ${STAY[unit.kind].per} · Philippine holidays +30%`),
-        h('p', { class: 'notice notice-info' }, STAY[unit.kind].rule),
+        h('p', {}, h('strong', { class: 'money' }, peso(unit.baseRate)), ' per day · Philippine holidays +30%'),
+        h('p', { class: 'notice notice-info' }, 'Booked by date: charged per day from check-in up to the check-out day, which is not charged.'),
       ),
       h(
         'section',
@@ -120,7 +121,7 @@ main.append(
         ),
       ),
     ),
-    h('section', { class: 'card', 'aria-label': 'Book this unit' }, h('h2', {}, unit.kind === 'cottage' ? 'Your beach day' : 'Your stay'), form),
+    h('section', { class: 'card', 'aria-label': 'Book this unit' }, h('h2', {}, 'Your stay'), form),
   ),
 );
 
@@ -208,12 +209,7 @@ async function loadQuote() {
           h(
             'li',
             {},
-            h(
-              'span',
-              {},
-              unit.kind === 'room' ? `Night of ${formatShortDate(line.date)}` : formatShortDate(line.date),
-              line.type !== 'regular' ? h('span', { class: `tag tag-${line.type}` }, line.label) : null,
-            ),
+            h('span', {}, formatShortDate(line.date), line.type !== 'regular' ? h('span', { class: `tag tag-${line.type}` }, line.label) : null),
             h('span', { class: 'money' }, peso(line.rate)),
           ),
         ),
@@ -221,12 +217,7 @@ async function loadQuote() {
       h(
         'div',
         { class: 'totals' },
-        h(
-          'div',
-          { class: 'grand' },
-          h('span', {}, `Total for ${nightsLabel(quote.nights, unit.kind)}`),
-          h('span', { class: 'money' }, peso(quote.total)),
-        ),
+        h('div', { class: 'grand' }, h('span', {}, `Total for ${daysLabel(quote.nights)}`), h('span', { class: 'money' }, peso(quote.total))),
         h('div', {}, h('span', {}, 'Down payment to confirm (30%)'), h('span', { class: 'money money-due' }, peso(quote.downPayment))),
         h('div', {}, h('span', { class: 'muted' }, 'Balance, paid at the resort'), h('span', { class: 'money muted' }, peso(quote.balance))),
       ),
@@ -242,6 +233,7 @@ async function loadQuote() {
       ...(quote.holidaysDegraded ? [h('small', {}, 'Live holiday data is unavailable; only fixed-date holidays are priced in.')] : []),
     );
     bookButton.disabled = !quote.available;
+    if (!quote.available) markField(form, 'checkIn', 'Already booked on some of these dates.');
   } catch (error) {
     quoteBox.replaceChildren();
     showFormErrors(form, error);

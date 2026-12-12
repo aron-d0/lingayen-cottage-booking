@@ -12,35 +12,28 @@ export const PRICING_RULES = Object.freeze({
 });
 
 export const STAY_LIMITS = Object.freeze({
-  maxNights: 14, // 14 days for a cottage, 14 nights for a room
+  maxNights: 14, // longest single booking, in days
   maxDaysAhead: 365,
 });
 
 /**
- * Check a requested stay's dates. Throws a 400 with a message a guest can
- * act on, or returns the number of days (cottage) or nights (room).
- *
- * Both kinds use the same date block, check-in day included and check-out
- * day not: a cottage on Sat 12 alone is 12 → 13 (one day of use, 8 AM to
- * 5 PM); a room for Sat 12 → Sun 13 is one night (in 2 PM, out 12 noon).
- * `kind` only changes the wording of the messages.
+ * Check a requested stay's dates and return the number of days charged.
+ * Cottages and rooms work the same way: check-in day included, check-out
+ * day not, so Dec 12 → Dec 13 is 1 day. Each problem is a 400 whose
+ * `fields` names the date input it belongs to, so the page shows it there.
  */
-export function validateStayDates(checkIn, checkOut, today, kind) {
-  const word = kind === 'cottage' ? 'days' : kind === 'room' ? 'nights' : 'days or nights';
-  if (!parseIsoDate(checkIn)) throw badRequest(`${kind === 'cottage' ? 'The date' : 'Check-in'} must be a valid date (YYYY-MM-DD).`);
-  if (!parseIsoDate(checkOut)) throw badRequest('Check-out must be a valid date (YYYY-MM-DD).');
-  if (checkIn < today) throw badRequest(kind === 'cottage' ? "The date can't be in the past." : "Check-in can't be in the past.");
-  if (checkOut <= checkIn) {
-    throw badRequest(kind === 'cottage' ? 'Book the cottage for at least one day.' : 'Check-out must be at least one day after check-in.');
+export function validateStayDates(checkIn, checkOut, today) {
+  const fail = (field, message) => badRequest(message, { [field]: message });
+  if (!parseIsoDate(checkIn)) throw fail('checkIn', 'Check-in must be a valid date (YYYY-MM-DD).');
+  if (!parseIsoDate(checkOut)) throw fail('checkOut', 'Check-out must be a valid date (YYYY-MM-DD).');
+  if (checkIn < today) throw fail('checkIn', "Check-in can't be in the past.");
+  if (checkOut <= checkIn) throw fail('checkOut', 'Check-out must be at least one day after check-in.');
+  if (checkIn > addDays(today, STAY_LIMITS.maxDaysAhead)) throw fail('checkIn', `Bookings open up to ${STAY_LIMITS.maxDaysAhead} days ahead.`);
+  const days = nightsBetween(checkIn, checkOut);
+  if (days > STAY_LIMITS.maxNights) {
+    throw fail('checkOut', `A single booking can be at most ${STAY_LIMITS.maxNights} days. Split longer stays into two bookings.`);
   }
-  if (checkIn > addDays(today, STAY_LIMITS.maxDaysAhead)) {
-    throw badRequest(`Bookings open up to ${STAY_LIMITS.maxDaysAhead} days ahead.`);
-  }
-  const nights = nightsBetween(checkIn, checkOut);
-  if (nights > STAY_LIMITS.maxNights) {
-    throw badRequest(`A single booking can be at most ${STAY_LIMITS.maxNights} ${word}. Split longer stays into two bookings.`);
-  }
-  return nights;
+  return days;
 }
 
 /** The rate for one day (cottage) or night (room), and why: a holiday rate, or the unit's base rate. */

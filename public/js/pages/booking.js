@@ -8,16 +8,16 @@ import {
   formatDateTime,
   formDialog,
   h,
-  nightsLabel,
+  daysLabel,
+  KIND_LABELS,
   params,
   peso,
   showError,
   showFormErrors,
+  showActionError,
   showLoading,
-  STAY,
   stayRange,
   stayInputs,
-  lastDayOfUse,
   statusBadge,
   toast,
   todayManila,
@@ -70,27 +70,13 @@ function summaryCard(booking) {
       h('dt', {}, 'Reference'),
       h('dd', {}, booking.reference),
       h('dt', {}, 'Unit'),
-      h('dd', {}, `${booking.unit.code} · ${STAY[booking.unit.kind].kindLabel.toLowerCase()}`),
-      // A cottage is used from 8 AM to 5 PM on each day; a room's guest sleeps over and leaves by noon.
-      ...(booking.unit.kind === 'cottage'
-        ? [
-            h('dt', {}, booking.nights === 1 ? 'Date' : 'Dates'),
-            h(
-              'dd',
-              {},
-              booking.nights === 1 ? formatDate(booking.checkIn) : `${formatDate(booking.checkIn)} to ${formatDate(lastDayOfUse(booking.checkOut))}`,
-            ),
-            h('dt', {}, 'Hours'),
-            h('dd', {}, `${STAY.cottage.hours}${booking.nights === 1 ? '' : ', each day'} · day use only`),
-          ]
-        : [
-            h('dt', {}, 'Check-in'),
-            h('dd', {}, `${formatDate(booking.checkIn)}, from 2:00 PM`),
-            h('dt', {}, 'Check-out'),
-            h('dd', {}, `${formatDate(booking.checkOut)}, by 12:00 noon`),
-          ]),
+      h('dd', {}, `${booking.unit.code} · ${KIND_LABELS[booking.unit.kind].toLowerCase()}`),
+      h('dt', {}, 'Check-in'),
+      h('dd', {}, formatDate(booking.checkIn)),
+      h('dt', {}, 'Check-out'),
+      h('dd', {}, formatDate(booking.checkOut)),
       h('dt', {}, 'Length'),
-      h('dd', {}, nightsLabel(booking.nights, booking.unit.kind)),
+      h('dd', {}, daysLabel(booking.nights)),
       h('dt', {}, 'Guests'),
       h('dd', {}, `${booking.guests} of ${booking.unit.capacity}`),
       isStaff ? [h('dt', {}, 'Guest'), h('dd', {}, `${booking.guest.name} · ${booking.guest.phone ?? ''} · ${booking.guest.email}`)] : null,
@@ -147,7 +133,7 @@ function paymentsCard(payments) {
   );
 }
 
-function historyCard(history, kind) {
+function historyCard(history) {
   const describe = (entry) => {
     const details = entry.details ?? {};
     if (entry.action === 'booking.status_changed')
@@ -155,7 +141,7 @@ function historyCard(history, kind) {
     if (entry.action === 'payment.received')
       return `${peso(details.amount)} ${details.kind === 'down_payment' ? 'down payment' : 'balance'} via ${METHOD_LABELS[details.method] ?? details.method}${details.channel ? ` · ${details.channel}` : ''}`;
     if (entry.action === 'booking.updated')
-      return `${details.to?.checkIn ? stayRange(details.to.checkIn, details.to.checkOut, kind) : 'Dates unchanged'}, ${details.to?.guests} guest${details.to?.guests === 1 ? '' : 's'}`;
+      return `${details.to?.checkIn ? stayRange(details.to.checkIn, details.to.checkOut) : 'Dates unchanged'}, ${details.to?.guests} guest${details.to?.guests === 1 ? '' : 's'}`;
     return '';
   };
   return h(
@@ -219,7 +205,7 @@ async function act(button, task, successMessage) {
       if (successMessage) toast(successMessage);
       await load();
     } catch (error) {
-      toast(error.message, { error: true });
+      showActionError(button, error.message); // e.g. "Collect the remaining balance … before check-out."
     }
   });
 }
@@ -234,7 +220,7 @@ function payOnlineButton(booking) {
         const { checkoutUrl } = await post(`/api/bookings/${booking.id}/checkout`);
         window.location.href = checkoutUrl;
       } catch (error) {
-        toast(error.message, { error: true });
+        showActionError(button, error.message);
       }
     }),
   );
@@ -255,7 +241,7 @@ function editButton(booking) {
   const unpaid = booking.amountPaid === 0;
   const button = h('button', { class: 'btn btn-secondary', type: 'button' }, unpaid ? 'Change dates or guests' : 'Edit guests or notes');
   button.addEventListener('click', () => {
-    const stay = stayInputs(booking.unit.kind, { checkIn: booking.checkIn, checkOut: booking.checkOut, today, disabled: !unpaid });
+    const stay = stayInputs({ checkIn: booking.checkIn, checkOut: booking.checkOut, today, disabled: !unpaid });
     const guests = h('input', { type: 'number', name: 'guests', value: String(booking.guests), min: '1', max: String(booking.unit.capacity) });
     const notes = h('textarea', { name: 'notes', maxlength: '500' }, booking.notes);
     formDialog({
@@ -312,7 +298,7 @@ function deleteButton(booking) {
         toast('Booking deleted.');
         window.location.href = isStaff ? '/desk' : '/bookings';
       } catch (error) {
-        toast(error.message, { error: true });
+        showActionError(button, error.message);
       }
     });
   });
@@ -450,7 +436,7 @@ async function load() {
       h(
         'div',
         { class: 'split' },
-        h('div', { class: 'stack' }, summaryCard(booking), paymentsCard(payments), historyCard(history, booking.unit.kind)),
+        h('div', { class: 'stack' }, summaryCard(booking), paymentsCard(payments), historyCard(history)),
         actionsCard(booking),
       ),
     );

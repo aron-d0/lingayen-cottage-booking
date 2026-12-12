@@ -60,6 +60,7 @@ describe('POST /api/auth/register', () => {
       password: 'lingayen2026',
     });
     assert.equal(result.status, 409);
+    assert.match(result.body.fields.email, /Already registered/); // shown under the Email field
   });
 });
 

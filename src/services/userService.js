@@ -34,7 +34,8 @@ export async function createUser(db, { name, email, phone = null, password, role
   if (!ROLES.includes(role)) throw badRequest('Role must be owner, staff or guest.');
 
   const existing = await get(db, 'SELECT id FROM users WHERE email = ?', [email]);
-  if (existing) throw conflict('An account with that email already exists. Try logging in instead.');
+  if (existing)
+    throw conflict('An account with that email already exists. Try logging in instead.', { email: 'Already registered. Log in instead.' });
 
   const passwordHash = await bcrypt.hash(password, config.bcryptRounds);
   const { lastId } = await run(

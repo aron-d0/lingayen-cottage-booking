@@ -38,7 +38,7 @@ export async function getSummary(db, { from, to }) {
     [...STAY_STATUSES, to, from],
   );
 
-  // Booked cottage-days and room-nights, added up in one pass over the stays.
+  // Booked days across all units, added up in one pass over the stays.
   let bookedUnitNights = 0;
   for (const stay of stays) bookedUnitNights += countOverlapNights(stay, from, to);
   const capacityUnitNights = units.length * nightsInRange;
@@ -75,10 +75,8 @@ export async function getSummary(db, { from, to }) {
 }
 
 /**
- * Front desk "today" board: who arrives, who leaves, who is in-house.
- * A room's guest leaves on the check-out date (by 12 noon). A day-use
- * cottage's guest leaves at 5 PM on the last day of use, the day before the
- * stored check-out date, so cottages count as "checking out" one day earlier.
+ * Front desk "today" board: who arrives (check-in date is today), who leaves
+ * (check-out date is today or earlier, still checked in) and who is in-house.
  */
 export async function getToday(db, today = todayInManila()) {
   const select = `
@@ -88,13 +86,7 @@ export async function getToday(db, today = todayInManila()) {
       FROM bookings b JOIN units u ON u.id = b.unit_id JOIN users g ON g.id = b.guest_id`;
   const [arrivals, departures, inHouse] = await Promise.all([
     all(db, `${select} WHERE b.check_in = ? AND b.status IN ('pending', 'confirmed') ORDER BY u.code`, [today]),
-    all(
-      db,
-      `${select} WHERE b.status = 'checked_in'
-         AND ((u.kind = 'room' AND b.check_out <= ?) OR (u.kind = 'cottage' AND b.check_out <= ?))
-       ORDER BY b.check_out, u.code`,
-      [today, addDays(today, 1)],
-    ),
+    all(db, `${select} WHERE b.status = 'checked_in' AND b.check_out <= ? ORDER BY b.check_out, u.code`, [today]),
     all(db, `${select} WHERE b.status = 'checked_in' ORDER BY u.code`),
   ]);
   const { awaiting } = await get(db, "SELECT COUNT(*) AS awaiting FROM bookings WHERE status = 'pending'");
@@ -144,9 +136,9 @@ export async function exportBookingsCsv(db, { from, to }) {
     'Guest',
     'Email',
     'Type',
-    'First day',
-    'Check-out date',
-    'Days or nights',
+    'Check-in',
+    'Check-out',
+    'Days',
     'Guests',
     'Total (PHP)',
     'Paid (PHP)',
@@ -160,11 +152,10 @@ export async function exportBookingsCsv(db, { from, to }) {
       `${row.unit_code} ${row.unit_name}`,
       row.guest_name,
       row.guest_email,
-      row.unit_kind === 'cottage' ? 'Day use (8 AM-5 PM)' : 'Overnight',
+      row.unit_kind === 'cottage' ? 'Cottage' : 'Room',
       row.check_in,
-      // A cottage guest leaves at 5 PM on the last day of use; a room guest by noon on the check-out date.
-      row.unit_kind === 'cottage' ? addDays(row.check_out, -1) : row.check_out,
-      `${row.nights} ${row.unit_kind === 'cottage' ? 'day' : 'night'}${row.nights === 1 ? '' : 's'}`,
+      row.check_out,
+      row.nights,
       row.guests,
       row.total_amount,
       row.amount_paid,

@@ -1,9 +1,8 @@
 import { all, get, run, nowIso } from '../db/client.js';
 import { conflict, notFound } from '../utils/httpError.js';
 
-// Cottages and rooms ("units"). A cottage is a day-use beach shed priced
-// per day; a room is for overnight stays priced per night. Both are booked
-// the same way: check-in date to check-out date.
+// Cottages and rooms ("units"). Both are booked the same way, check-in date
+// to check-out date, and charged per day at the unit's base rate.
 
 export const UNIT_KINDS = ['cottage', 'room'];
 
@@ -46,7 +45,7 @@ export async function getUnit(db, id, { includeInactive = false } = {}) {
 
 export async function createUnit(db, input) {
   const clash = await get(db, 'SELECT id FROM units WHERE code = ?', [input.code]);
-  if (clash) throw conflict(`Unit code ${input.code} is already used.`);
+  if (clash) throw conflict(`Unit code ${input.code} is already used.`, { code: 'Already used by another unit.' });
   const now = nowIso();
   const { lastId } = await run(
     db,
@@ -71,7 +70,7 @@ export async function createUnit(db, input) {
 export async function updateUnit(db, id, input) {
   await getUnit(db, id, { includeInactive: true });
   const clash = await get(db, 'SELECT id FROM units WHERE code = ? AND id <> ?', [input.code, id]);
-  if (clash) throw conflict(`Unit code ${input.code} is already used.`);
+  if (clash) throw conflict(`Unit code ${input.code} is already used.`, { code: 'Already used by another unit.' });
   await run(
     db,
     `UPDATE units SET code = ?, name = ?, kind = ?, capacity = ?, base_rate = ?, description = ?, amenities = ?,

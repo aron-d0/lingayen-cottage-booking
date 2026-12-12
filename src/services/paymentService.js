@@ -100,7 +100,8 @@ export async function recordDeskPayment(db, staff, bookingId, { amount, method, 
   const booking = await getBooking(db, staff, bookingId);
   const { kind } = amountDueNow(booking);
   if (amount > booking.balance) {
-    throw badRequest(`That's more than the ${formatPeso(booking.balance)} still owed on this booking.`);
+    const message = `That's more than the ${formatPeso(booking.balance)} still owed on this booking.`;
+    throw badRequest(message, { amount: message });
   }
 
   const now = nowIso();

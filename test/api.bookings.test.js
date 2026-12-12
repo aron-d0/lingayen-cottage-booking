@@ -90,6 +90,7 @@ describe('POST /api/bookings', () => {
     const result = await guest.post('/api/bookings', { unitId: ROOM, checkIn: day(211), checkOut: day(213), guests: 1 });
     assert.equal(result.status, 409);
     assert.match(result.body.error, /already booked/);
+    assert.match(result.body.fields.checkIn, /Already booked/); // shown under the Check-in field
   });
 
   test('201: back-to-back stays are fine (check-out day is free for the next guest)', async () => {
@@ -186,12 +187,14 @@ describe('PUT /api/bookings/:id (edit)', () => {
     const moved = await guest.put(`/api/bookings/${second.body.booking.id}`, { checkIn: day(271), checkOut: day(273) });
     assert.equal(first.status, 201);
     assert.equal(moved.status, 409);
+    assert.ok(moved.body.fields.checkIn);
   });
 
   test('400: more guests than the unit holds', async () => {
     const created = await guest.post('/api/bookings', { unitId: 18, checkIn: day(280), checkOut: day(281), guests: 1 });
     const result = await guest.put(`/api/bookings/${created.body.booking.id}`, { guests: 9 });
     assert.equal(result.status, 400);
+    assert.match(result.body.fields.guests, /fits up to/);
   });
 });
 
@@ -217,7 +220,9 @@ describe('PATCH /api/bookings/:id/status (the stay, start to finish)', () => {
     // Check-out needs the balance first.
     assert.equal((await staff.patch(`/api/bookings/${id}/status`, { status: 'checked_out' })).status, 409);
     const balance = checkedIn.body.booking.balance;
-    assert.equal((await staff.post(`/api/bookings/${id}/payments`, { amount: balance + 1, method: 'gcash' })).status, 400);
+    const tooMuch = await staff.post(`/api/bookings/${id}/payments`, { amount: balance + 1, method: 'gcash' });
+    assert.equal(tooMuch.status, 400);
+    assert.match(tooMuch.body.fields.amount, /more than/);
     assert.equal((await staff.post(`/api/bookings/${id}/payments`, { amount: balance, method: 'gcash' })).status, 201);
     const checkedOut = await staff.patch(`/api/bookings/${id}/status`, { status: 'checked_out' });
     assert.equal(checkedOut.status, 200);
@@ -316,7 +321,9 @@ describe('units (owner)', () => {
   });
 
   test('409: duplicate unit code; 409: deleting a unit with booking history', async () => {
-    assert.equal((await owner.post('/api/units', { code: 'C-01', name: 'Dup', kind: 'cottage', capacity: 4, baseRate: 700 })).status, 409);
+    const duplicate = await owner.post('/api/units', { code: 'C-01', name: 'Dup', kind: 'cottage', capacity: 4, baseRate: 700 });
+    assert.equal(duplicate.status, 409);
+    assert.ok(duplicate.body.fields.code);
     assert.equal((await owner.delete('/api/units/1')).status, 409);
   });
 

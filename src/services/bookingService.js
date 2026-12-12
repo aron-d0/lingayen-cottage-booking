@@ -12,7 +12,7 @@ import { emitBookingEvent } from './events.js';
 // Bookings: quoting, creating, editing, status changes and deletion.
 //
 // The one rule this whole system exists for: a unit can never be booked
-// twice for the same date (a cottage's day of use, or a room's night). It is enforced in two layers:
+// twice for the same date. It is enforced in two layers:
 //   1. a friendly pre-check (getQuote) so the guest sees "taken" before
 //      filling anything in, and
 //   2. the real guard: the INSERT itself only succeeds if no overlapping
@@ -62,9 +62,10 @@ export function toBookingDto(row) {
 /** Price and availability for a stay, without saving anything. Public. */
 export async function getQuote(db, { unitId, checkIn, checkOut, guests }, today = todayInManila()) {
   const unit = await getUnit(db, unitId);
-  validateStayDates(checkIn, checkOut, today, unit.kind);
+  validateStayDates(checkIn, checkOut, today);
   if (guests > unit.capacity) {
-    throw badRequest(`${unit.name} fits up to ${unit.capacity} guests.`);
+    const message = `${unit.name} fits up to ${unit.capacity} guests.`;
+    throw badRequest(message, { guests: message });
   }
   const { holidays, degraded } = await getHolidayCalendar(yearsOfStay(checkIn, checkOut));
   const quote = quoteStay({ baseRate: unit.baseRate, checkIn, checkOut, holidays });
@@ -86,7 +87,7 @@ export async function getQuote(db, { unitId, checkIn, checkOut, guests }, today 
  * marked available or not. One holiday lookup serves all units.
  */
 export async function searchStays(db, { checkIn, checkOut, guests, kind }, today = todayInManila()) {
-  validateStayDates(checkIn, checkOut, today, kind);
+  validateStayDates(checkIn, checkOut, today);
   const units = await listUnits(db, { kind, minGuests: guests });
   const { holidays, degraded } = await getHolidayCalendar(yearsOfStay(checkIn, checkOut));
 
@@ -117,7 +118,8 @@ export async function createBooking(db, user, input, today = todayInManila()) {
   const guestId = await resolveGuestId(db, user, input.guestId);
   const quote = await getQuote(db, input, today);
   if (!quote.available) {
-    throw conflict(`${quote.unit.name} is already booked for some of those dates. Please choose other dates or another unit.`);
+    const message = `${quote.unit.name} is already booked for some of those dates. Please choose other dates or another unit.`;
+    throw conflict(message, { checkIn: 'Already booked on some of these dates.' });
   }
 
   const hold = holdsDates('x');
@@ -164,7 +166,9 @@ export async function createBooking(db, user, input, today = todayInManila()) {
     }
 
     if (result.changes === 0) {
-      throw conflict(`Someone booked ${quote.unit.name} for those dates a moment ago. Please choose other dates.`);
+      throw conflict(`Someone booked ${quote.unit.name} for those dates a moment ago. Please choose other dates.`, {
+        checkIn: 'Just booked by someone else. Choose other dates.',
+      });
     }
     emitBookingEvent('booking.created', {
       db,
@@ -266,7 +270,8 @@ export async function updateBooking(db, user, id, input, today = todayInManila()
   const datesChanged = checkIn !== booking.checkIn || checkOut !== booking.checkOut;
 
   if (guests > booking.unit.capacity) {
-    throw badRequest(`${booking.unit.name} fits up to ${booking.unit.capacity} guests.`);
+    const message = `${booking.unit.name} fits up to ${booking.unit.capacity} guests.`;
+    throw badRequest(message, { guests: message });
   }
 
   if (!datesChanged) {
@@ -275,7 +280,7 @@ export async function updateBooking(db, user, id, input, today = todayInManila()
     if (booking.amountPaid > 0) {
       throw conflict("Dates can't be changed after a payment. Cancel this booking and make a new one, or ask the front desk.");
     }
-    validateStayDates(checkIn, checkOut, today, booking.unit.kind);
+    validateStayDates(checkIn, checkOut, today);
     const unit = await getUnit(db, booking.unit.id);
     const { holidays } = await getHolidayCalendar(yearsOfStay(checkIn, checkOut));
     const quote = quoteStay({ baseRate: unit.baseRate, checkIn, checkOut, holidays });
@@ -309,7 +314,7 @@ export async function updateBooking(db, user, id, input, today = todayInManila()
       ],
     );
     if (changes === 0) {
-      throw conflict(`${booking.unit.name} is already booked for some of those dates.`);
+      throw conflict(`${booking.unit.name} is already booked for some of those dates.`, { checkIn: 'Already booked on some of these dates.' });
     }
   }
 

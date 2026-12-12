@@ -51,94 +51,29 @@ export function addDays(iso, days) {
   return date.toISOString().slice(0, 10);
 }
 
-// ---------- How each kind of unit is used ----------
-// Cottages are open-air beach sheds: they are rented for the day (a "day
-// tour"), never overnight, and never by the hour. Rooms are for sleeping
-// over, the usual hotel night. Both are stored the same way, a block of
-// dates from check-in up to (not including) check-out:
-//   cottage, Sat 12 only      → 12 → 13, one day of use, 8 AM to 5 PM
-//   room, Sat 12 to Sun 13    → 12 → 13, one night, in 2 PM, out 12 noon
-// so the double-booking guard and the pricing work the same for both. Only
-// the wording and the date inputs differ, and they all come from here.
-export const STAY = Object.freeze({
-  cottage: Object.freeze({
-    use: 'Day use',
-    kindLabel: 'Day-use cottage',
-    per: 'day',
-    hours: '8:00 AM – 5:00 PM',
-    rule: 'Day use only, 8:00 AM – 5:00 PM. No overnight stays in cottages.',
-  }),
-  room: Object.freeze({
-    use: 'Overnight',
-    kindLabel: 'Overnight room',
-    per: 'night',
-    hours: 'Check-in 2:00 PM · check-out 12:00 noon',
-    rule: 'Overnight: check-in from 2:00 PM, check-out by 12:00 noon the next day.',
-  }),
-});
+// ---------- How a stay is counted ----------
+// Cottages and rooms are booked the same way: a check-in date and a
+// check-out date. A stay is charged per day, from the check-in day up to
+// (not including) the check-out day, so Dec 12 → Dec 13 is 1 day. The
+// double-booking guard, the pricing and every screen use this one rule.
+export const KIND_LABELS = Object.freeze({ cottage: 'Cottage', room: 'Room' });
 
-export const nightsLabel = (nights, kind) => {
-  const unit = STAY[kind]?.per ?? 'night';
-  return `${nights} ${unit}${nights === 1 ? '' : 's'}`;
-};
+export const daysLabel = (days) => `${days} day${days === 1 ? '' : 's'}`;
 
-/** The last day a cottage is used: the day before the stored check-out date. */
-export const lastDayOfUse = (checkOut) => addDays(checkOut, -1);
+/** A stay in words: "Dec 12 → Dec 13". */
+export const stayRange = (checkIn, checkOut) => `${formatShortDate(checkIn)} → ${formatShortDate(checkOut)}`;
 
-/**
- * A stay in words. Cottage: "Dec 12, 8:00 AM – 5:00 PM" or "Dec 12 – Dec 13,
- * 8:00 AM – 5:00 PM daily". Room: "Dec 12 → Dec 13". Without a kind (a
- * search across both), just the dates.
- */
-export function stayRange(checkIn, checkOut, kind) {
-  if (kind === 'cottage') {
-    const last = lastDayOfUse(checkOut);
-    return last === checkIn
-      ? `${formatShortDate(checkIn)}, ${STAY.cottage.hours}`
-      : `${formatShortDate(checkIn)} – ${formatShortDate(last)}, ${STAY.cottage.hours} daily`;
-  }
-  return `${formatShortDate(checkIn)} → ${formatShortDate(checkOut)}`;
-}
-
-/**
- * The date inputs for booking one kind of unit.
- *   cottage: "Date" + "Days" (how many days in a row, 1 = just that day)
- *   room:    "Check-in" + "Check-out"
- * read() always returns { checkIn, checkOut } in the stored form, so the
- * API never needs to know which inputs were shown.
- */
-export function stayInputs(kind, { checkIn, checkOut, today, disabled = false }) {
+/** The check-in and check-out inputs; check-out always stays after check-in. */
+export function stayInputs({ checkIn, checkOut, today, disabled = false }) {
   const start = h('input', { type: 'date', name: 'checkIn', value: checkIn, min: today, required: true, disabled });
-  if (kind === 'cottage') {
-    const length = checkIn && checkOut ? Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86400000) : 1;
-    const days = h('input', {
-      type: 'number',
-      name: 'days',
-      value: String(Math.min(14, Math.max(1, length || 1))),
-      min: '1',
-      max: '14',
-      inputmode: 'numeric',
-      required: true,
-      disabled,
-    });
-    return {
-      fields: [field('Date', start, STAY.cottage.hours), field('Days', days, '1 = that day only')],
-      inputs: [start, days],
-      read() {
-        const count = Math.trunc(Number(days.value));
-        return { checkIn: start.value, checkOut: start.value && count >= 1 ? addDays(start.value, count) : start.value };
-      },
-    };
-  }
   const end = h('input', { type: 'date', name: 'checkOut', value: checkOut, min: addDays(checkIn || today, 1), required: true, disabled });
-  // Keep check-out after check-in as the guest changes dates.
   start.addEventListener('change', () => {
     if (!start.value) return;
     end.min = addDays(start.value, 1);
     if (end.value <= start.value) end.value = addDays(start.value, 1);
   });
   return {
-    fields: [field('Check-in', start, 'from 2:00 PM'), field('Check-out', end, 'by 12:00 noon')],
+    fields: [field('Check-in', start), field('Check-out', end, "The check-out day isn't charged")],
     inputs: [start, end],
     read: () => ({ checkIn: start.value, checkOut: end.value }),
   };
@@ -179,6 +114,31 @@ export async function withBusy(button, task) {
 export function clearFormErrors(form) {
   $$('.field-error, .form-error', form).forEach((node) => node.remove());
   $$('[aria-invalid]', form).forEach((input) => input.removeAttribute('aria-invalid'));
+}
+
+/** One message under one field, without moving focus (for live checks while someone is still typing). */
+export function markField(form, name, message) {
+  const input = form.querySelector(`[name="${name}"]`);
+  if (!input) return;
+  const id = `${input.id || name}-error`;
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-describedby', id);
+  input.closest('.field')?.append(h('div', { class: 'field-error', id }, message));
+}
+
+/** A refusal shown right under the buttons that caused it (replaces the previous one). */
+export function showActionError(button, message) {
+  const note = h('p', { class: 'form-error action-error', role: 'alert' }, message);
+  const cell = button.closest('td');
+  if (cell) {
+    // In a table row: put it inside the same cell, under the buttons.
+    cell.querySelectorAll('.action-error').forEach((node) => node.remove());
+    cell.append(note);
+    return;
+  }
+  const row = button.closest('.btn-row') ?? button.parentElement;
+  row.parentElement.querySelectorAll(':scope > .action-error').forEach((node) => node.remove());
+  row.after(note);
 }
 
 /** Show the API's per-field messages under each input, plus a summary at the top. */
