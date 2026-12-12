@@ -30,6 +30,18 @@ ELEC3 Case Study **CS-22** · Group 13 · BSIT IV, Pangasinan State University �
 | **Front desk staff** | Sees today's board, searches bookings, records cash/GCash/bank payments, confirms, checks guests in and out, marks no-shows.  |
 | **Resort owner**     | Everything staff can do, plus occupancy and income reports, CSV export, the cottage and room catalog, and account management. |
 
+**Assumptions the case left open.** The case card names the features but not these numbers, so we chose realistic values. Each is one setting in the file shown, for a resort to change.
+
+| Value                                                                                  | Where it is set                                              |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Down payment = 30% of the total                                                        | `src/services/pricing.js` → `PRICING_RULES.downPaymentRate`  |
+| Holiday rate = base rate +30% (the case names holiday rates; holidays from Nager.Date) | `src/services/pricing.js` → `PRICING_RULES.holidaySurcharge` |
+| Cottages: day use 8:00 AM–5:00 PM; rooms: check-in 2:00 PM, check-out 12:00 noon       | `public/js/ui.js` → `STAY`                                   |
+| One booking: at most 14 days or nights, up to 365 days ahead                           | `src/services/pricing.js` → `STAY_LIMITS`                    |
+| Unpaid bookings free their dates after 24 hours                                        | `src/services/bookingRules.js` → `UNPAID_HOLD_HOURS`         |
+| Sample cottages and rooms with their rates                                             | `src/db/seed-data.js`                                        |
+| Log-in limit: 10 failed tries per 15 minutes per network                               | `src/middleware/rateLimits.js`                               |
+
 ## 3. Features
 
 | Feature                                                                                                                                                                  | Screenshot                                                  |
