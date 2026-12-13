@@ -793,6 +793,14 @@ textarea[aria-invalid='true'] {
   background: var(--surface-sunk);
   color: var(--text-muted);
 }
+/* A booking made today, on the front desk's list. */
+.badge-new {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.badge-new::before {
+  display: none;
+}
 .badge-paid {
   background: var(--ok-100);
   color: var(--ok-600);

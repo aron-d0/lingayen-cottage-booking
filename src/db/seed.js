@@ -229,11 +229,17 @@ export async function seedDatabase(db, { today = todayInManila(), quiet = false 
     } while (usedReferences.has(reference));
     usedReferences.add(reference);
 
-    // Pending bookings were "made" an hour ago, so their 24-hour hold is still active.
+    // Pending bookings were made within the last few hours, so their 24-hour hold is still active.
     // Everything else was booked 3–22 days before arrival, but never "in the future".
+    // The time of day (8 AM–9 PM Manila) comes from the reference, so the random sequence, and so
+    // the rest of the sample data, stays the same.
     let createdDate = addDays(plan.checkIn, -(3 + Math.floor(random() * 20)));
     if (createdDate >= today) createdDate = addDays(today, -1 - Math.floor(random() * 5));
-    const createdAt = plan.status === 'pending' ? new Date(Date.now() - 60 * 60 * 1000).toISOString() : `${createdDate}T02:15:00.000Z`;
+    const minuteOfDay = [...reference.slice(-4)].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 7) % 780;
+    const createdAt =
+      plan.status === 'pending'
+        ? new Date(Date.now() - (30 + (minuteOfDay % 240)) * 60 * 1000).toISOString()
+        : new Date(Date.parse(`${createdDate}T00:00:00.000Z`) + minuteOfDay * 60 * 1000).toISOString();
     const staffId = staffIds[Math.floor(random() * staffIds.length)];
 
     statements.push({

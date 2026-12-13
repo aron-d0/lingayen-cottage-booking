@@ -181,7 +181,7 @@ export async function createBooking(db, user, input, today = todayInManila()) {
   throw new Error('Could not generate a unique booking reference.');
 }
 
-export async function listBookings(db, user, { status, q, from, to, unitId, limit = 50, offset = 0 } = {}) {
+export async function listBookings(db, user, { status, q, from, to, unitId, sort = 'stay', limit = 50, offset = 0 } = {}) {
   await expireStaleBookings(db);
   const where = [];
   const args = [];
@@ -213,7 +213,9 @@ export async function listBookings(db, user, { status, q, from, to, unitId, limi
   }
 
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
-  const rows = await all(db, `${BOOKING_SELECT} ${whereSql} ORDER BY b.check_in DESC, b.id DESC LIMIT ? OFFSET ?`, [...args, limit, offset]);
+  // 'newest' puts the most recently made bookings on top (the front desk's list); 'stay' sorts by check-in date.
+  const order = sort === 'newest' ? 'b.created_at DESC, b.id DESC' : 'b.check_in DESC, b.id DESC';
+  const rows = await all(db, `${BOOKING_SELECT} ${whereSql} ORDER BY ${order} LIMIT ? OFFSET ?`, [...args, limit, offset]);
   const { total } = await get(
     db,
     `SELECT COUNT(*) AS total FROM bookings b JOIN units u ON u.id = b.unit_id JOIN users g ON g.id = b.guest_id ${whereSql}`,

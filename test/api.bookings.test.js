@@ -164,6 +164,16 @@ describe('GET /api/bookings', () => {
   test('400: an invalid filter', async () => {
     assert.equal((await staff.get('/api/bookings?status=teleported')).status, 400);
   });
+
+  test("sort=newest puts the booking made last on top (the front desk's list)", async () => {
+    const made = await guest.post('/api/bookings', { unitId: 17, checkIn: day(300), checkOut: day(301), guests: 1 });
+    assert.equal(made.status, 201);
+    const newest = await staff.get('/api/bookings?sort=newest&limit=5');
+    assert.equal(newest.body.bookings[0].id, made.body.booking.id);
+    const times = newest.body.bookings.map((booking) => booking.createdAt);
+    assert.deepEqual(times, [...times].sort().reverse());
+    assert.equal((await staff.get('/api/bookings?sort=sideways')).status, 400);
+  });
 });
 
 describe('PUT /api/bookings/:id (edit)', () => {

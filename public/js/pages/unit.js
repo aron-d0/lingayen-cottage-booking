@@ -58,6 +58,7 @@ const guests = h('input', {
 });
 const notes = h('textarea', { name: 'notes', maxlength: '500', placeholder: 'Arrival time, celebrations, anything we should know' });
 const quoteBox = h('div', { 'aria-live': 'polite' });
+const calendarHint = h('small', { 'aria-live': 'polite' }, 'Click your check-in day, then your check-out day.');
 const bookButton = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Book and pay the down payment');
 const form = h('form', { novalidate: true }, [
   h('div', { class: 'form-grid' }, ...stay.fields, field('Guests', guests, `Up to ${unit.capacity}`)),
@@ -110,7 +111,7 @@ main.append(
       h(
         'section',
         { class: 'card', 'aria-label': 'Availability' },
-        h('div', { class: 'card-title' }, h('h2', {}, 'Availability'), h('small', {}, 'Click a free day to choose it')),
+        h('div', { class: 'card-title' }, h('h2', {}, 'Availability'), calendarHint),
         calendars,
         h(
           'div',
@@ -141,9 +142,11 @@ function monthGrid(firstOfMonth) {
     const selected = date >= checkIn && date < checkOut;
     const classes = ['cell', date < today ? 'past' : '', isBooked(date) ? 'booked' : '', selected ? 'selected' : ''].filter(Boolean).join(' ');
     const label = `${formatShortDate(date)}${isBooked(date) ? ' · booked' : ''}`;
-    if (date >= today && !isBooked(date)) {
-      // A free day is a button: clicking it makes that day the (first) date of the stay.
-      const pick = h('button', { type: 'button', class: classes, title: `Choose ${label}`, 'aria-pressed': String(selected) }, String(day));
+    if ((date >= today && !isBooked(date)) || canCheckOutOn(date)) {
+      // A free day is a button: the first click picks check-in, the next picks check-out.
+      // A booked day can still be the check-out day, since that day isn't used.
+      const action = canCheckOutOn(date) ? 'Check out on' : 'Check in on';
+      const pick = h('button', { type: 'button', class: classes, title: `${action} ${label}`, 'aria-pressed': String(selected) }, String(day));
       pick.addEventListener('click', () => chooseDate(date));
       cells.push(pick);
     } else {
@@ -158,11 +161,33 @@ function monthGrid(firstOfMonth) {
   );
 }
 
+// After a check-in day is clicked, the next click on a later day sets the check-out day.
+let pickingCheckOut = false;
+
+/** Can `date` end the stay that starts at the chosen check-in, with no booked day in between? */
+function canCheckOutOn(date) {
+  const { checkIn } = dates();
+  if (!pickingCheckOut || !checkIn || date <= checkIn) return false;
+  for (let day = checkIn; day < date; day = addDays(day, 1)) if (isBooked(day)) return false;
+  return true;
+}
+
 /** Put a date picked in the calendar into the form, as if the guest had typed it. */
+function setInput(input, date) {
+  input.value = date;
+  input.dispatchEvent(new Event('change')); // keeps check-out after check-in, then re-prices
+}
+
 function chooseDate(date) {
-  const [start] = stay.inputs;
-  start.value = date;
-  start.dispatchEvent(new Event('change')); // keeps a room's check-out after check-in, then re-prices
+  const [start, end] = stay.inputs;
+  if (canCheckOutOn(date)) {
+    setInput(end, date);
+    pickingCheckOut = false;
+  } else {
+    setInput(start, date);
+    pickingCheckOut = true;
+  }
+  calendarHint.textContent = pickingCheckOut ? 'Now click your check-out day.' : 'Click your check-in day, then your check-out day.';
 }
 
 // Opened without dates (not from a search): start on the first free day, not on a booked one.
@@ -172,7 +197,7 @@ function moveOffBookedDefault() {
   pickedFirstFreeDay = true;
   let date = dates().checkIn;
   for (let tries = 0; tries < 60 && isBooked(date); tries += 1) date = addDays(date, 1);
-  if (date !== dates().checkIn && !isBooked(date)) chooseDate(date);
+  if (date !== dates().checkIn && !isBooked(date)) setInput(stay.inputs[0], date);
 }
 
 async function loadCalendar() {

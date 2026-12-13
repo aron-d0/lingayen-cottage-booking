@@ -40,7 +40,22 @@ Object.entries(panels).forEach(([name, panel]) => {
 });
 
 main.append(
-  h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Owner'), h('p', {}, 'How full the resort is, what came in, and who can log in.'))),
+  h(
+    'div',
+    { class: 'page-head' },
+    h(
+      'div',
+      {},
+      h('h1', {}, 'Owner'),
+      h(
+        'p',
+        {},
+        'How full the resort is, what came in, and who can log in. Every booking, newest first, is on the ',
+        h('a', { href: '/desk' }, 'Front desk'),
+        ' page.',
+      ),
+    ),
+  ),
   h('div', { class: 'tabs', role: 'tablist' }, tabButtons),
   ...Object.values(panels),
 );

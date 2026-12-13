@@ -1,15 +1,18 @@
 import { get, query } from '../api.js';
 import { initPage } from '../layout.js';
-import { $, field, formatDate, h, peso, showEmpty, showError, showLoading, stayRange, statusBadge } from '../ui.js';
+import { $, field, formatDate, formatDateTime, h, peso, showEmpty, showError, showLoading, stayRange, statusBadge, todayManila } from '../ui.js';
 
-// Front desk: today's arrivals, departures and in-house guests at a
-// glance, plus a searchable list of every booking.
+// Front desk: who checks in, checks out and is staying today, plus a
+// searchable list of every booking, newest booking first.
 
 await initPage({ roles: ['staff', 'owner'] });
 const main = $('main');
 const PAGE_SIZE = 20;
 // Cancelled, no-show and expired bookings owe nothing; showing their "balance" in red would mislead.
 const isClosed = (booking) => ['cancelled', 'no_show', 'expired'].includes(booking.status);
+// Made today (Manila time): marked New so fresh bookings stand out.
+const manilaDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' });
+const isToday = (iso) => Boolean(iso) && manilaDay.format(new Date(iso)) === todayManila();
 
 const board = h('div', { class: 'today-board' });
 const tableHost = h('div');
@@ -45,7 +48,14 @@ const subtitle = h('p');
 main.append(
   h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Front desk'), subtitle)),
   board,
-  h('section', { class: 'card' }, h('div', { class: 'card-title' }, h('h2', {}, 'All bookings')), filters, tableHost, pager),
+  h(
+    'section',
+    { class: 'card' },
+    h('div', { class: 'card-title' }, h('h2', {}, 'All bookings'), h('small', {}, 'Newest booking first')),
+    filters,
+    tableHost,
+    pager,
+  ),
 );
 
 function miniList(title, bookings, emptyText, amountKey) {
@@ -85,10 +95,11 @@ async function loadBoard() {
     const due = (booking) =>
       booking.balance > 0 ? h('span', { class: 'money money-due' }, `${peso(booking.balance)} due`) : statusBadge('paid', 'Paid');
     board.replaceChildren(
-      miniList('Arriving today', data.arrivals, 'No arrivals today.', (booking) => statusBadge(booking.status, booking.statusLabel)),
-      // Stays whose check-out date is today.
-      miniList('Checking out today', data.departures, 'No check-outs due.', due),
-      miniList('In-house now', data.inHouse, 'Nobody checked in.', due),
+      // Bookings whose check-in date is today and are not checked in yet: open one and press Check in.
+      miniList('Checking in today', data.arrivals, 'No check-ins due today.', (booking) => statusBadge(booking.status, booking.statusLabel)),
+      // Guests checked in whose check-out date is today (or already passed).
+      miniList('Checking out today', data.departures, 'No check-outs due today.', due),
+      miniList('Staying now', data.inHouse, 'No guests checked in.', due),
     );
   } catch (error) {
     showError(board, error, loadBoard);
@@ -100,7 +111,7 @@ let offset = 0;
 async function loadTable() {
   showLoading(tableHost, 1);
   try {
-    const filtersQuery = { q: q.value.trim(), status: status.value, from: from.value, to: to.value, limit: PAGE_SIZE, offset };
+    const filtersQuery = { q: q.value.trim(), status: status.value, from: from.value, to: to.value, sort: 'newest', limit: PAGE_SIZE, offset };
     const { bookings, total } = await get(`/api/bookings${query(filtersQuery)}`);
     if (!bookings.length) {
       showEmpty(tableHost, 'No bookings match', 'Try a different search or clear the filters.');
@@ -121,7 +132,7 @@ async function loadTable() {
             h(
               'tr',
               {},
-              ['Reference', 'Unit', 'Guest', 'Stay', 'Status'].map((label) => h('th', {}, label)),
+              ['Booked', 'Reference', 'Unit', 'Guest', 'Stay', 'Status'].map((label) => h('th', {}, label)),
               h('th', { class: 'num' }, 'Total'),
               h('th', { class: 'num' }, 'Balance'),
             ),
@@ -133,6 +144,12 @@ async function loadTable() {
               h(
                 'tr',
                 {},
+                h(
+                  'td',
+                  { 'data-label': 'Booked', class: 'nowrap' },
+                  formatDateTime(booking.createdAt),
+                  isToday(booking.createdAt) ? [' ', h('span', { class: 'badge badge-new' }, 'New')] : [],
+                ),
                 h('td', { 'data-label': 'Reference' }, h('a', { href: `/booking?id=${booking.id}` }, booking.reference)),
                 h('td', { 'data-label': 'Unit' }, `${booking.unit.code} ${booking.unit.name}`),
                 h('td', { 'data-label': 'Guest' }, booking.guest.name),

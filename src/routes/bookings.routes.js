@@ -20,6 +20,7 @@ router.get(
       from: { type: 'date', label: 'From' },
       to: { type: 'date', label: 'To' },
       unitId: { type: 'int', min: 1, label: 'Unit' },
+      sort: { type: 'enum', values: ['stay', 'newest'], label: 'Sort' },
       limit: { type: 'int', min: 1, max: 200, label: 'Limit' },
       offset: { type: 'int', min: 0, label: 'Offset' },
     },

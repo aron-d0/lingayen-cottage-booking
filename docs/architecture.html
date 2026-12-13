@@ -41,7 +41,7 @@
             <strong>Guests</strong><span>Phone or laptop browser. Search, book, pay the down payment, change or cancel.</span>
           </div>
           <div class="box live">
-            <strong>Front desk staff</strong><span>Today's arrivals and departures, check-in and check-out, record cash/GCash payments.</span>
+            <strong>Front desk staff</strong><span>Today's check-ins and check-outs, every booking newest first, record cash/GCash payments.</span>
           </div>
           <div class="box live">
             <strong>Resort owner</strong><span>Occupancy and income reports, CSV export, cottage catalog, staff accounts.</span>
@@ -229,7 +229,7 @@
         <section class="flow">
           <h3>C. Arrival and check-out at the front desk</h3>
           <ol>
-            <li>Staff open <code>/desk</code>: <code>GET /api/reports/today</code> lists arrivals, departures and in-house guests.</li>
+            <li>Staff open <code>/desk</code>: <code>GET /api/reports/today</code> lists today's check-ins, check-outs and guests staying now.</li>
             <li>Check in: <code>PATCH /api/bookings/:id/status</code> <code>{ "status": "checked_in" }</code>.</li>
             <li><code>assertCanTransition()</code> checks the TRANSITIONS table and the rules: confirmed only, on or after the check-in date.</li>
             <li>The balance is recorded with <code>POST /api/bookings/:id/payments</code> (cash, GCash or bank transfer).</li>
