@@ -170,7 +170,6 @@
               Inactive until test keys are set; then Live.</span
             >
           </div>
-          <div class="box planned"><strong>Email or SMS confirmations</strong><span>Booking and reminder messages to guests.</span></div>
         </div>
       </section>
 
@@ -250,13 +249,18 @@
           not built.
         </p>
         <ul>
-          <li><strong>Email or SMS confirmations</strong> (Planned): guests currently see everything on their booking page.</li>
           <li>
             <strong>Walk-in bookings from the front-desk screen</strong> (Planned UI): the API already accepts <code>guestId</code> from staff; the
             desk page does not have a form for it yet.
           </li>
-          <li><strong>Refunds through the payment provider</strong> (Planned): cancellations after payment are refunded at the front desk.</li>
-          <li><strong>Unit photos</strong> (Planned): line drawings are used until the resort supplies its own photos.</li>
+          <li>
+            <strong>Printable booking receipt</strong> (Planned): a Print button on the booking page; the page already shows every detail a receipt
+            needs.
+          </li>
+          <li>
+            <strong>Front-desk booking list as CSV</strong> (Planned): a download button on the desk page, reusing the owner report's CSV export
+            (<code>csvField</code> in <code>reportService.js</code>).
+          </li>
         </ul>
       </div>
     </main>
