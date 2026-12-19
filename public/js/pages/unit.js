@@ -1,5 +1,5 @@
 import { get, post, query } from '../api.js';
-import { unitArt } from '../art.js';
+import { photoCredit, unitArt } from '../art.js';
 import { initPage } from '../layout.js';
 import {
   $,
@@ -100,7 +100,7 @@ main.append(
       h(
         'section',
         { class: 'card' },
-        unitArt(unit.kind),
+        gallery(unit),
         h('div', { class: 'code muted' }, `${unit.code} · ${KIND_LABELS[unit.kind]}`),
         h('h1', {}, unit.name),
         h('p', {}, unit.description),
@@ -125,6 +125,51 @@ main.append(
     h('section', { class: 'card', 'aria-label': 'Book this unit' }, h('h2', {}, 'Your stay'), form),
   ),
 );
+
+// ---------- Photo gallery ----------
+/** A large photo with thumbnails under it; arrow keys move between photos. The drawing if there are none. */
+function gallery(unit) {
+  if (!unit.photos.length) return unitArt(unit.kind);
+  let current = 0;
+  const main = h('img', { class: 'gallery-main', width: '1200', height: '800', decoding: 'async' });
+  const credit = h('div', { class: 'gallery-credit', 'aria-live': 'polite' });
+  const thumbs = unit.photos.map((photo, index) =>
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'gallery-thumb',
+        'aria-label': `Photo ${index + 1} of ${unit.photos.length}: ${photo.alt}`,
+        onclick: () => show(index),
+      },
+      h('img', { src: photo.small, alt: '', width: '540', height: '360', loading: 'lazy' }),
+    ),
+  );
+  function show(index) {
+    current = (index + unit.photos.length) % unit.photos.length;
+    const photo = unit.photos[current];
+    main.src = photo.src;
+    main.alt = photo.alt;
+    credit.replaceChildren(photoCredit(photo));
+    thumbs.forEach((thumb, i) => thumb.setAttribute('aria-pressed', String(i === current)));
+  }
+  const wrap = h(
+    'figure',
+    { class: 'gallery', 'aria-label': `Photos of ${unit.name}` },
+    main,
+    unit.photos.length > 1 ? h('div', { class: 'gallery-thumbs' }, thumbs) : null,
+    credit,
+  );
+  wrap.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      show(current + (event.key === 'ArrowRight' ? 1 : -1));
+      thumbs[current]?.focus();
+    }
+  });
+  show(0);
+  return wrap;
+}
 
 // ---------- Availability calendar ----------
 let bookedRanges = [];

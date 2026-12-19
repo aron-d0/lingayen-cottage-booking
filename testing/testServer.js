@@ -85,6 +85,11 @@ export function createClient(baseUrl) {
     put: (path, body) => request('PUT', path, body),
     patch: (path, body) => request('PATCH', path, body),
     delete: (path) => request('DELETE', path),
+    /** A download (the Excel export): the raw bytes, not text. */
+    async getBytes(path) {
+      const response = await realFetch(`${baseUrl}${path}`, { headers: cookie ? { Cookie: cookie } : {} });
+      return { status: response.status, bytes: Buffer.from(await response.arrayBuffer()), headers: response.headers };
+    },
     async login(email, password) {
       const result = await request('POST', '/api/auth/login', { email, password });
       if (result.status !== 200) throw new Error(`login failed for ${email}: ${result.status} ${JSON.stringify(result.body)}`);

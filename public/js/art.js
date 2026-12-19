@@ -1,6 +1,6 @@
-// Simple line drawings of a cottage and a room, used instead of stock
-// photos. The resort uses its own pictures in production; a hand-drawn
-// mark is honest about what a demo has.
+// Pictures of a unit: its cover photo (from the photo library, see
+// src/services/photos.js), or a simple line drawing of a cottage or room
+// when a unit has no photos yet (one the owner just added, say).
 
 const SHAPES = {
   cottage:
@@ -23,4 +23,41 @@ export function unitArt(kind) {
   wrap.className = 'unit-art';
   wrap.append(svg);
   return wrap;
+}
+
+/** The unit's cover photo for a card, or the drawing if it has none. Small file, loaded lazily. */
+export function unitCover(unit) {
+  const photo = unit.photos?.[0] ?? unit.cover;
+  if (!photo) return unitArt(unit.kind);
+  const img = document.createElement('img');
+  img.src = photo.small;
+  img.srcset = `${photo.small} 540w, ${photo.src} 1200w`;
+  img.sizes = '(max-width: 640px) 100vw, 360px';
+  img.alt = photo.alt;
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.width = 540;
+  img.height = 360;
+  const wrap = document.createElement('div');
+  wrap.className = 'unit-photo';
+  wrap.append(img);
+  return wrap;
+}
+
+/** "Sample photo: burgermac, CC BY 2.0", linked to the source and the licence, as the licences ask. */
+export function photoCredit(photo) {
+  const line = document.createElement('small');
+  line.className = 'photo-credit';
+  const source = document.createElement('a');
+  source.href = photo.credit.source;
+  source.rel = 'noopener';
+  source.target = '_blank';
+  source.textContent = photo.credit.creator;
+  const licence = document.createElement('a');
+  licence.href = photo.credit.licenseUrl;
+  licence.rel = 'noopener license';
+  licence.target = '_blank';
+  licence.textContent = photo.credit.license;
+  line.append('Sample photo: ', source, ', ', licence);
+  return line;
 }

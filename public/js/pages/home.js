@@ -1,5 +1,5 @@
 import { get, query } from '../api.js';
-import { unitArt } from '../art.js';
+import { unitCover } from '../art.js';
 import { initPage } from '../layout.js';
 import {
   $,
@@ -98,12 +98,15 @@ function unitCard(entry, search) {
   return h(
     'article',
     { class: `unit-card${entry.available ? '' : ' unavailable'}` },
-    unitArt(unit.kind),
+    h('a', { class: 'unit-card-photo', href: link, tabindex: '-1', 'aria-hidden': 'true' }, unitCover(unit)),
     h(
       'div',
       { class: 'top' },
       h('div', {}, h('div', { class: 'code' }, unit.code), h('h3', {}, unit.name)),
       entry.available ? null : h('span', { class: 'badge badge-cancelled' }, 'Booked'),
+      entry.available && entry.popular
+        ? h('span', { class: 'badge badge-popular', title: 'One of the three most-booked units over the last 30 days' }, 'Popular')
+        : null,
     ),
     h('div', { class: 'facts' }, h('span', {}, `Up to ${unit.capacity} guests`), h('span', {}, `${peso(unit.baseRate)} / day`)),
     h('div', { class: 'facts' }, unit.amenities.slice(0, 3).join(' · ')),

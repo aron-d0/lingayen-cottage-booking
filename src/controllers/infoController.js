@@ -1,10 +1,11 @@
 import { readFile } from 'node:fs';
 import path from 'node:path';
+import { getCalendar } from '../services/calendarService.js';
 import { fetchPhHolidays, fixedHolidaysFor } from '../services/holidays.js';
 import { getBeachForecast } from '../services/weather.js';
 import { todayInManila } from '../utils/dates.js';
 
-// Public information endpoints: health check, holidays, beach weather.
+// Public information endpoints: health check, holidays, beach weather, the availability calendar.
 
 let appVersion = 'unknown';
 // Read once at start-up with the callback form of fs.readFile: Node calls
@@ -39,4 +40,8 @@ export async function holidays(req, res) {
 
 export async function weather(req, res) {
   res.json(await getBeachForecast());
+}
+
+export async function calendar(req, res) {
+  res.json(await getCalendar(req.db, req.valid.query, todayInManila()));
 }

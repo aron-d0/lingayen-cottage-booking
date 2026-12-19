@@ -1,8 +1,10 @@
 import { all, get, run, nowIso } from '../db/client.js';
-import { conflict, notFound } from '../utils/httpError.js';
+import { badRequest, conflict, notFound } from '../utils/httpError.js';
+import { isKnownPhoto, photoList } from './photos.js';
 
 // Cottages and rooms ("units"). Both are booked the same way, check-in date
-// to check-out date, and charged per day at the unit's base rate.
+// to check-out date, and charged per day at the unit's base rate. Each has
+// up to four photos from the photo library (services/photos.js).
 
 export const UNIT_KINDS = ['cottage', 'room'];
 
@@ -16,6 +18,7 @@ export function toUnitDto(row) {
     baseRate: row.base_rate,
     description: row.description,
     amenities: JSON.parse(row.amenities),
+    photos: photoList(row.photos), // the first one is the cover
     isActive: row.is_active === 1,
   };
 }
@@ -43,14 +46,23 @@ export async function getUnit(db, id, { includeInactive = false } = {}) {
   return toUnitDto(row);
 }
 
+/** Photos must come from the photo library; an unknown one is a 400 under the Photos field. */
+function checkPhotos(photos = []) {
+  const unknown = photos.filter((id) => !isKnownPhoto(id));
+  if (unknown.length) throw badRequest('Choose photos from the library.', { photos: `Unknown photo: ${unknown.join(', ')}.` });
+  if (new Set(photos).size !== photos.length) throw badRequest('Each photo can be used once.', { photos: 'The same photo is chosen twice.' });
+  return JSON.stringify(photos);
+}
+
 export async function createUnit(db, input) {
+  const photos = checkPhotos(input.photos);
   const clash = await get(db, 'SELECT id FROM units WHERE code = ?', [input.code]);
   if (clash) throw conflict(`Unit code ${input.code} is already used.`, { code: 'Already used by another unit.' });
   const now = nowIso();
   const { lastId } = await run(
     db,
-    `INSERT INTO units (code, name, kind, capacity, base_rate, description, amenities, is_active, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO units (code, name, kind, capacity, base_rate, description, amenities, photos, is_active, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       input.code,
       input.name,
@@ -59,6 +71,7 @@ export async function createUnit(db, input) {
       input.baseRate,
       input.description ?? '',
       JSON.stringify(input.amenities ?? []),
+      photos,
       input.isActive === false ? 0 : 1,
       now,
       now,
@@ -68,13 +81,15 @@ export async function createUnit(db, input) {
 }
 
 export async function updateUnit(db, id, input) {
-  await getUnit(db, id, { includeInactive: true });
+  const current = await getUnit(db, id, { includeInactive: true });
+  // Leaving photos out of an edit keeps the ones the unit has.
+  const photos = checkPhotos(input.photos ?? current.photos.map((photo) => photo.id));
   const clash = await get(db, 'SELECT id FROM units WHERE code = ? AND id <> ?', [input.code, id]);
   if (clash) throw conflict(`Unit code ${input.code} is already used.`, { code: 'Already used by another unit.' });
   await run(
     db,
     `UPDATE units SET code = ?, name = ?, kind = ?, capacity = ?, base_rate = ?, description = ?, amenities = ?,
-            is_active = ?, updated_at = ?
+            photos = ?, is_active = ?, updated_at = ?
       WHERE id = ?`,
     [
       input.code,
@@ -84,6 +99,7 @@ export async function updateUnit(db, id, input) {
       input.baseRate,
       input.description ?? '',
       JSON.stringify(input.amenities ?? []),
+      photos,
       input.isActive === false ? 0 : 1,
       nowIso(),
       id,

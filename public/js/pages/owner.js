@@ -19,8 +19,8 @@ import {
   withBusy,
 } from '../ui.js';
 
-// Owner pages: reports (occupancy and income), the unit catalog, and
-// accounts. Three tabs on one page, each loading its own data.
+// Owner pages: reports (monthly and annual stats, occupancy and income,
+// the Excel and CSV exports), the unit catalog, and accounts. Three tabs on one page, each loading its own data.
 
 const me = await initPage({ roles: ['owner'] });
 const main = $('main');
@@ -50,7 +50,7 @@ main.append(
       h(
         'p',
         {},
-        'How full the resort is, what came in, and who can log in. Every booking, newest first, is on the ',
+        'Which units sell best each month and year, what came in, and who can log in. Every booking, newest first, is on the ',
         h('a', { href: '/desk' }, 'Front desk'),
         ' page.',
       ),
@@ -72,18 +72,275 @@ function showTab(name) {
 }
 
 // ======================= Reports =======================
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
 function initReports() {
+  const statsHost = h('div');
+  const rangeHost = h('div');
+  panels.reports.append(statsHost, rangeHost);
+  initStats(statsHost);
+  initRangeReport(rangeHost);
+}
+
+/** "+12.5% vs November 2026", coloured; or a plain note when there's nothing to compare with. */
+function changeLine(value, previousLabel, unit = '%') {
+  if (value === null) return h('div', { class: 'sub' }, `Nothing to compare with in ${previousLabel}`);
+  const sign = value > 0 ? '+' : '';
+  return h('div', { class: `sub change ${value > 0 ? 'up' : value < 0 ? 'down' : ''}` }, `${sign}${value}${unit} vs ${previousLabel}`);
+}
+
+// ---------- Monthly and annual stats ----------
+function initStats(host) {
+  const today = todayManila();
+  let period = 'month';
+  let metric = 'days';
+  const monthInput = h('input', { type: 'month', name: 'month', value: today.slice(0, 7), max: `${Number(today.slice(0, 4)) + 1}-12` });
+  const thisYear = Number(today.slice(0, 4));
+  const yearSelect = h(
+    'select',
+    { name: 'year' },
+    Array.from({ length: 6 }, (_, i) => thisYear + 1 - i).map((year) =>
+      h('option', { value: String(year), selected: year === thisYear }, String(year)),
+    ),
+  );
+  const monthField = field('Month', monthInput);
+  const yearField = field('Year', yearSelect);
+  yearField.hidden = true;
+  const periodButtons = ['month', 'year'].map((value) =>
+    h(
+      'button',
+      { type: 'button', 'aria-pressed': String(value === period), onclick: () => setPeriod(value) },
+      value === 'month' ? 'Monthly' : 'Annual',
+    ),
+  );
+  const metricButtons = [
+    ['days', 'Days booked'],
+    ['revenue', 'Revenue'],
+  ].map(([value, label]) => h('button', { type: 'button', 'aria-pressed': String(value === metric), onclick: () => setMetric(value) }, label));
+  const body = h('div', { 'aria-live': 'polite' });
+  host.append(
+    h(
+      'div',
+      { class: 'toolbar stats-toolbar' },
+      h(
+        'div',
+        { class: 'field' },
+        h('span', { class: 'label' }, 'Stats'),
+        h('span', { class: 'segmented', role: 'group', 'aria-label': 'Period' }, periodButtons),
+      ),
+      monthField,
+      yearField,
+      h(
+        'div',
+        { class: 'field' },
+        h('span', { class: 'label' }, 'Rank units by'),
+        h('span', { class: 'segmented', role: 'group', 'aria-label': 'Rank by' }, metricButtons),
+      ),
+    ),
+    body,
+  );
+
+  function setPeriod(value) {
+    period = value;
+    periodButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(['month', 'year'][i] === period)));
+    monthField.hidden = period !== 'month';
+    yearField.hidden = period !== 'year';
+    load();
+  }
+  function setMetric(value) {
+    metric = value;
+    metricButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(['days', 'revenue'][i] === metric)));
+    if (latest) draw(latest);
+  }
+  monthInput.addEventListener('change', () => monthInput.value && load());
+  yearSelect.addEventListener('change', load);
+
+  let latest = null;
+  let token = 0;
+  async function load() {
+    const mine = ++token;
+    showLoading(body, 2);
+    try {
+      const value = period === 'month' ? monthInput.value : yearSelect.value;
+      const data = await get(`/api/reports/stats${query({ period, value })}`);
+      if (mine !== token) return;
+      latest = data;
+      body.removeAttribute('aria-busy');
+      draw(data);
+    } catch (error) {
+      if (mine === token) showError(body, error, load);
+    }
+  }
+
+  function draw(data) {
+    const { totals, change, previous } = data;
+    const kpis = h(
+      'div',
+      { class: 'kpis' },
+      h(
+        'div',
+        { class: 'kpi' },
+        h('div', { class: 'label' }, `Revenue · ${data.label}`),
+        h('div', { class: 'value money' }, peso(totals.revenue)),
+        changeLine(change.revenue, previous.label),
+      ),
+      h(
+        'div',
+        { class: 'kpi' },
+        h('div', { class: 'label' }, 'Bookings that started'),
+        h('div', { class: 'value' }, String(totals.bookings)),
+        changeLine(change.bookings, previous.label),
+      ),
+      h(
+        'div',
+        { class: 'kpi' },
+        h('div', { class: 'label' }, 'Days booked'),
+        h('div', { class: 'value' }, String(totals.days)),
+        changeLine(change.days, previous.label),
+      ),
+      h(
+        'div',
+        { class: 'kpi' },
+        h('div', { class: 'label' }, 'Occupancy'),
+        h('div', { class: 'value' }, `${totals.occupancy}%`),
+        changeLine(change.occupancy, previous.label, ' pts'),
+      ),
+    );
+
+    // Best sellers: every unit, ranked by the chosen measure, with a bar scaled to the top one.
+    const ranked = [...data.units].sort((a, b) => b[metric] - a[metric] || b.days - a.days || a.code.localeCompare(b.code));
+    const top = Math.max(1, ...ranked.map((unit) => unit[metric]));
+    const rows = ranked.map((unit, index) => {
+      const bar = h('span', { class: `rank-bar ${unit.kind}` });
+      bar.style.width = `${(unit[metric] / top) * 100}%`; // through the DOM, which the Content Security Policy allows
+      return h(
+        'li',
+        { class: index < 3 && unit[metric] > 0 ? 'top' : '' },
+        h('span', { class: 'rank-no' }, String(index + 1)),
+        h(
+          'span',
+          { class: 'rank-name' },
+          h('strong', {}, unit.name),
+          h('small', {}, `${unit.code} · ${unit.bookings} booking${unit.bookings === 1 ? '' : 's'} · ${unit.occupancy}% occupied`),
+        ),
+        h('span', { class: 'rank-track', 'aria-hidden': 'true' }, bar),
+        h('span', { class: 'rank-value' }, metric === 'revenue' ? peso(unit.revenue) : `${unit.days} day${unit.days === 1 ? '' : 's'}`),
+      );
+    });
+    const ranking = h(
+      'section',
+      { class: 'card' },
+      h(
+        'div',
+        { class: 'card-title' },
+        h('h2', {}, 'Best-selling cottages and rooms'),
+        h('small', {}, `${data.label} · by ${metric === 'revenue' ? 'revenue' : 'days booked'}`),
+      ),
+      h('ol', { class: 'ranking', 'aria-label': `Units ranked by ${metric === 'revenue' ? 'revenue' : 'days booked'}` }, rows),
+      h('div', { class: 'legend' }, h('span', { class: 'l-cottage' }, 'Cottage'), h('span', { class: 'l-room' }, 'Room')),
+    );
+
+    // Cottages against rooms.
+    const kinds = ['cottage', 'room'].map((kind) => {
+      const k = totals.byKind[kind];
+      const share = totals.revenue ? Math.round((k.revenue / totals.revenue) * 100) : 0;
+      return h(
+        'div',
+        { class: 'kpi' },
+        h('div', { class: 'label' }, `${kind === 'cottage' ? 'Cottages' : 'Rooms'} (${k.units})`),
+        h('div', { class: 'value money' }, peso(k.revenue)),
+        h('div', { class: 'sub' }, `${share}% of revenue · ${k.days} days booked · ${k.occupancy}% occupancy`),
+      );
+    });
+    const split = h(
+      'section',
+      { class: 'card' },
+      h('div', { class: 'card-title' }, h('h2', {}, 'Cottages vs rooms')),
+      h('div', { class: 'kpis' }, kinds),
+    );
+
+    const parts = [kpis, ranking, split];
+    if (data.months) parts.push(monthChart(data));
+    body.replaceChildren(...parts);
+  }
+
+  load();
+}
+
+/** Twelve stacked bars: cottage and room revenue per month. */
+function monthChart(data) {
+  const peak = Math.max(1, ...data.months.map((month) => month.cottage + month.room));
+  const bars = data.months.map((month) => {
+    const total = month.cottage + month.room;
+    const column = h('div', {
+      class: 'month-bar',
+      title: `${month.label}: ${peso(total)} (cottages ${peso(month.cottage)}, rooms ${peso(month.room)}) · ${month.days} days booked`,
+    });
+    const cottage = h('span', { class: 'seg cottage' });
+    const room = h('span', { class: 'seg room' });
+    cottage.style.height = `${(month.cottage / peak) * 100}%`;
+    room.style.height = `${(month.room / peak) * 100}%`;
+    column.append(room, cottage);
+    return h(
+      'div',
+      { class: 'month-col' },
+      h('span', { class: 'month-total' }, total ? peso(total) : ''),
+      column,
+      h('span', { class: 'month-label' }, month.label),
+    );
+  });
+  const best = data.months.reduce((a, b) => (b.cottage + b.room > a.cottage + a.room ? b : a));
+  return h(
+    'section',
+    { class: 'card' },
+    h(
+      'div',
+      { class: 'card-title' },
+      h('h2', {}, `Revenue by month, ${data.label}`),
+      h('small', {}, best.cottage + best.room ? `Best month: ${MONTH_NAMES[Number(best.month.slice(5)) - 1]}` : 'No payments this year yet'),
+    ),
+    h('div', { class: 'month-chart', role: 'img', 'aria-label': `Revenue per month in ${data.label}; best month ${best.label}` }, bars),
+    h('div', { class: 'legend' }, h('span', { class: 'l-cottage' }, 'Cottages'), h('span', { class: 'l-room' }, 'Rooms')),
+  );
+}
+
+// ---------- Any date range: occupancy by date, and the exports ----------
+function initRangeReport(host) {
   const today = todayManila();
   const from = h('input', { type: 'date', name: 'from', value: `${today.slice(0, 7)}-01` });
   const to = h('input', { type: 'date', name: 'to', value: addDays(addDays(`${today.slice(0, 7)}-01`, 32).slice(0, 7) + '-01', -1) });
-  const exportLink = h('a', { class: 'btn btn-secondary', download: '' }, 'Export bookings (CSV)');
-  const run = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Update');
-  const form = h('form', { class: 'toolbar' }, field('From', from), field('To (inclusive)', to), run, exportLink);
+  const excelLink = h('a', { class: 'btn btn-primary', download: '' }, 'Export to Excel');
+  const csvLink = h('a', { class: 'btn btn-secondary', download: '' }, 'CSV');
+  const run = h('button', { class: 'btn btn-secondary', type: 'submit' }, 'Update');
+  const form = h(
+    'form',
+    { class: 'toolbar' },
+    field('From', from),
+    field('To (inclusive)', to),
+    run,
+    h('span', { class: 'grow' }),
+    excelLink,
+    csvLink,
+  );
   const body = h('div');
-  panels.reports.append(form, body);
+  host.append(
+    h(
+      'section',
+      { class: 'card' },
+      h(
+        'div',
+        { class: 'card-title' },
+        h('h2', {}, 'Any date range'),
+        h('small', {}, 'Excel: coloured by status, with live totals and a per-unit sheet. CSV: plain rows for other tools.'),
+      ),
+      form,
+      body,
+    ),
+  );
 
   async function load() {
-    exportLink.href = `/api/reports/bookings.csv${query({ from: from.value, to: to.value })}`;
+    excelLink.href = `/api/reports/bookings.xlsx${query({ from: from.value, to: to.value })}`;
+    csvLink.href = `/api/reports/bookings.csv${query({ from: from.value, to: to.value })}`;
     showLoading(body, 2);
     try {
       const data = await get(`/api/reports/summary${query({ from: from.value, to: to.value })}`);
@@ -116,19 +373,15 @@ function initReports() {
             h('div', { class: 'sub' }, `${data.income.payments} payments`),
           ),
         ),
+        h('div', { class: 'card-title' }, h('h3', {}, 'Occupancy by date'), h('small', {}, `scaled to the busiest date: ${peak}%`)),
+        data.occupancy.byNight.length
+          ? h('div', { class: 'bar-chart', role: 'img', 'aria-label': `Occupancy per date, averaging ${data.occupancy.rate}%` }, bars)
+          : h('p', {}, 'No dates in range.'),
         h(
-          'section',
-          { class: 'card' },
-          h('div', { class: 'card-title' }, h('h2', {}, 'Occupancy by date'), h('small', {}, `scaled to the busiest date: ${peak}%`)),
-          data.occupancy.byNight.length
-            ? h('div', { class: 'bar-chart', role: 'img', 'aria-label': `Occupancy per date, averaging ${data.occupancy.rate}%` }, bars)
-            : h('p', {}, 'No dates in range.'),
-          h(
-            'div',
-            { class: 'chart-axis' },
-            h('span', {}, formatShortDate(data.range.from)),
-            h('span', {}, formatShortDate(addDays(data.range.to, -1))),
-          ),
+          'div',
+          { class: 'chart-axis' },
+          h('span', {}, formatShortDate(data.range.from)),
+          h('span', {}, formatShortDate(addDays(data.range.to, -1))),
         ),
       );
     } catch (error) {
@@ -144,7 +397,58 @@ function initReports() {
 }
 
 // ======================= Units =======================
+// The photo library, loaded once when the first unit form opens.
+let photoLibrary = null;
+const loadPhotoLibrary = async () => (photoLibrary ??= (await get('/api/units/photos')).photos);
+
+/** Up to 4 photos from the library, in the order clicked; the first is the cover guests see. */
+function photoPicker(chosen) {
+  const summary = h('div', { class: 'hint', 'aria-live': 'polite' });
+  // A hidden input named "photos", so a server error about photos lands under this field.
+  const holder = h('input', { type: 'hidden', name: 'photos' });
+  const grid = h('div', { class: 'photo-picker' }, h('p', { class: 'muted' }, 'Loading photos…'));
+  const describe = () => {
+    summary.textContent = chosen.length
+      ? `${chosen.length} of 4 chosen. The first one (1) is the cover.`
+      : 'No photos: guests see a drawing instead.';
+  };
+  const draw = () => {
+    grid.replaceChildren(
+      ...photoLibrary.map((photo) => {
+        const position = chosen.indexOf(photo.id);
+        const button = h(
+          'button',
+          {
+            type: 'button',
+            class: 'photo-option',
+            'aria-pressed': String(position >= 0),
+            title: photo.alt,
+            'aria-label': `${photo.alt}${position >= 0 ? `, photo ${position + 1}` : ''}`,
+          },
+          h('img', { src: photo.small, alt: '', loading: 'lazy', width: '540', height: '360' }),
+          position >= 0 ? h('span', { class: 'photo-order' }, String(position + 1)) : null,
+        );
+        button.addEventListener('click', () => {
+          const at = chosen.indexOf(photo.id);
+          if (at >= 0) chosen.splice(at, 1);
+          else if (chosen.length < 4) chosen.push(photo.id);
+          else return toast('A unit can have up to 4 photos. Remove one first.', { error: true });
+          draw();
+        });
+        return button;
+      }),
+    );
+    describe();
+  };
+  loadPhotoLibrary()
+    .then(draw)
+    .catch((error) => grid.replaceChildren(h('p', { class: 'form-error' }, `Couldn't load the photos: ${error.message}`)));
+  describe();
+  return h('fieldset', { class: 'field photo-field' }, h('legend', { class: 'label' }, 'Photos'), holder, summary, grid);
+}
+
 function unitForm(unit) {
+  const chosen = (unit?.photos ?? []).map((photo) => photo.id);
   const input = (name, attrs = {}) => h('input', { name, value: unit?.[name] ?? '', ...attrs });
   const kind = h(
     'select',
@@ -170,6 +474,7 @@ function unitForm(unit) {
       ),
       field('Description', h('textarea', { name: 'description', maxlength: '500' }, unit?.description ?? '')),
       field('Amenities', input('amenities', { value: (unit?.amenities ?? []).join(', ') }), 'Separate with commas'),
+      photoPicker(chosen),
       field('Status', active),
     ],
     read: (form) => {
@@ -186,6 +491,7 @@ function unitForm(unit) {
           .map((item) => item.trim())
           .filter(Boolean),
         isActive: data.isActive === 'true',
+        photos: [...chosen],
       };
     },
   };
@@ -240,7 +546,7 @@ function initUnits() {
               h(
                 'tr',
                 {},
-                ['Code', 'Name', 'Type', 'Capacity'].map((label) => h('th', {}, label)),
+                ['Photo', 'Code', 'Name', 'Type', 'Capacity'].map((label) => h('th', {}, label)),
                 h('th', { class: 'num' }, 'Base rate'),
                 h('th', {}, 'Status'),
                 h('th', {}, h('span', { class: 'visually-hidden' }, 'Actions')),
@@ -272,6 +578,13 @@ function initUnits() {
                 return h(
                   'tr',
                   {},
+                  h(
+                    'td',
+                    { 'data-label': 'Photo' },
+                    unit.photos[0]
+                      ? h('img', { class: 'unit-thumb', src: unit.photos[0].small, alt: unit.photos[0].alt, loading: 'lazy' })
+                      : h('span', { class: 'muted' }, 'None'),
+                  ),
                   h('td', { 'data-label': 'Code' }, unit.code),
                   h('td', { 'data-label': 'Name' }, unit.name),
                   h('td', { 'data-label': 'Type' }, unit.kind),

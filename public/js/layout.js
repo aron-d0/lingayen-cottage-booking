@@ -17,20 +17,24 @@ const LOGO = () => {
 const NAV = {
   anonymous: [
     ['/', 'Book a stay'],
+    ['/calendar', 'Calendar'],
     ['/login', 'Log in'],
     ['/register', 'Create account'],
   ],
   guest: [
     ['/', 'Book a stay'],
+    ['/calendar', 'Calendar'],
     ['/bookings', 'My bookings'],
   ],
   staff: [
     ['/desk', 'Front desk'],
+    ['/calendar', 'Calendar'],
     ['/', 'Book a stay'],
   ],
   owner: [
     ['/desk', 'Front desk'],
     ['/owner', 'Owner'],
+    ['/calendar', 'Calendar'],
     ['/', 'Book a stay'],
   ],
 };

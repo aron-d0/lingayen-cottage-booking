@@ -5,6 +5,7 @@ import { addDays, rangesOverlap, todayInManila } from '../utils/dates.js';
 import { quoteStay } from '../services/pricing.js';
 import { fixedHolidaysFor } from '../services/holidays.js';
 import { BOOKING_NOTES, DEMO_PASSWORDS, FIRST_NAMES, LAST_NAMES, UNIT_TYPES } from './seed-data.js';
+import { PHOTO_SETS, photosForUnit } from '../services/photos.js';
 import { openDatabase, get } from './client.js';
 
 // Sample data loader: `npm run seed` wipes the database and loads it
@@ -94,6 +95,8 @@ function buildUnits() {
         baseRate: rate,
         description,
         amenities,
+        // Three photos of this type, starting at a different one per unit, so each has its own cover.
+        photos: photosForUnit(PHOTO_SETS[name], n),
       });
     }
   }
@@ -169,6 +172,63 @@ function planBookings(random, units, guestIds, today) {
   return plans;
 }
 
+// How busy each month is at a Lingayen beach, January to December, for the
+// past-year history: summer (March to May) and the December holidays are
+// peak; the rainy months (July to September) are quiet.
+const MONTH_DEMAND = [0.6, 0.5, 0.85, 1, 1, 0.6, 0.35, 0.3, 0.3, 0.45, 0.55, 0.9];
+const HISTORY_TARGET = 240;
+
+/**
+ * About a year of finished stays before the recent ones, so the owner's
+ * monthly and annual stats have something to compare. They have their own
+ * random generator, so adding them didn't change the 150 recent bookings,
+ * and they end before the recent ones start (41 days ago), so nothing overlaps.
+ */
+function planHistory(units, guestIds, today) {
+  const random = createRandom(20251208);
+  const taken = new Map(units.map((_, index) => [index, []]));
+  const holidays = new Map();
+  for (const year of [Number(today.slice(0, 4)) - 2, Number(today.slice(0, 4)) - 1, Number(today.slice(0, 4))]) {
+    for (const { date, name } of fixedHolidaysFor(year)) holidays.set(date, name);
+  }
+  const plans = [];
+  let attempts = 0;
+  while (plans.length < HISTORY_TARGET && attempts < 20000) {
+    attempts += 1;
+    let offset = -(42 + Math.floor(random() * 360)); // 42 to 401 days ago
+    if (random() < 0.6) {
+      const weekday = new Date(`${addDays(today, offset)}T00:00:00Z`).getUTCDay();
+      offset -= (weekday + 1) % 7; // back to the Saturday before
+    }
+    const checkIn = addDays(today, offset);
+    if (random() > MONTH_DEMAND[Number(checkIn.slice(5, 7)) - 1]) continue;
+    const unitIndex = Math.floor(random() * units.length);
+    const unit = units[unitIndex];
+    const nights = unit.kind === 'cottage' ? 1 + Math.floor(random() * 2) : 1 + Math.floor(random() * 4);
+    const checkOut = addDays(checkIn, nights);
+    if (checkOut > addDays(today, -41)) continue;
+    if (taken.get(unitIndex).some((range) => rangesOverlap(range, { checkIn, checkOut }))) continue;
+    const roll = random();
+    const status = roll < 0.88 ? 'checked_out' : roll < 0.96 ? 'cancelled' : 'no_show';
+    if (status !== 'cancelled') taken.get(unitIndex).push({ checkIn, checkOut });
+    const guests = Math.max(1, Math.min(unit.capacity, Math.round(unit.capacity * (0.5 + random() * 0.5))));
+    const quote = quoteStay({ baseRate: unit.baseRate, checkIn, checkOut, holidays });
+    const guestId = plans.length % 9 === 0 ? guestIds[0] : guestIds[Math.floor(random() * guestIds.length)];
+    plans.push({
+      unitIndex,
+      checkIn,
+      checkOut,
+      nights,
+      guests,
+      status,
+      quote,
+      guestId,
+      note: BOOKING_NOTES[Math.floor(random() * BOOKING_NOTES.length)],
+    });
+  }
+  return plans;
+}
+
 const SEED_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
 export async function seedDatabase(db, { today = todayInManila(), quiet = false } = {}) {
@@ -204,9 +264,20 @@ export async function seedDatabase(db, { today = todayInManila(), quiet = false 
   const units = buildUnits();
   await db.batch(
     units.map((unit) => ({
-      sql: `INSERT INTO units (code, name, kind, capacity, base_rate, description, amenities, is_active, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
-      args: [unit.code, unit.name, unit.kind, unit.capacity, unit.baseRate, unit.description, JSON.stringify(unit.amenities), now, now],
+      sql: `INSERT INTO units (code, name, kind, capacity, base_rate, description, amenities, photos, is_active, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+      args: [
+        unit.code,
+        unit.name,
+        unit.kind,
+        unit.capacity,
+        unit.baseRate,
+        unit.description,
+        JSON.stringify(unit.amenities),
+        JSON.stringify(unit.photos),
+        now,
+        now,
+      ],
     })),
     'write',
   );
@@ -215,7 +286,8 @@ export async function seedDatabase(db, { today = todayInManila(), quiet = false 
   const unitRows = (await db.execute('SELECT id FROM units ORDER BY id')).rows;
   const guestIds = userRows.filter((row) => row.role === 'guest').map((row) => Number(row.id));
   const staffIds = userRows.filter((row) => row.role !== 'guest').map((row) => Number(row.id));
-  const plans = planBookings(random, units, guestIds, today);
+  // The recent bookings keep ids 1–150 (and their links); the past year's stays come after them.
+  const plans = [...planBookings(random, units, guestIds, today), ...planHistory(units, guestIds, today)];
 
   const statements = [];
   const usedReferences = new Set();

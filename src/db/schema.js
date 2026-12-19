@@ -37,6 +37,7 @@ const STATEMENTS = [
     base_rate   INTEGER NOT NULL CHECK (base_rate > 0),
     description TEXT    NOT NULL DEFAULT '',
     amenities   TEXT    NOT NULL DEFAULT '[]',
+    photos      TEXT    NOT NULL DEFAULT '[]',
     is_active   INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
     created_at  TEXT    NOT NULL,
     updated_at  TEXT    NOT NULL
@@ -100,8 +101,17 @@ const STATEMENTS = [
   )`,
 ];
 
+// Columns added after the first release. CREATE TABLE IF NOT EXISTS never
+// changes a table that already exists, so a database made by an older
+// version gets them here (the live database keeps its bookings this way).
+const ADDED_COLUMNS = [['units', 'photos', "TEXT NOT NULL DEFAULT '[]'"]];
+
 export async function migrate(db) {
   for (const sql of STATEMENTS) {
     await db.execute(sql);
+  }
+  for (const [table, column, definition] of ADDED_COLUMNS) {
+    const { rows } = await db.execute(`PRAGMA table_info(${table})`);
+    if (!rows.some((row) => row.name === column)) await db.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
   }
 }

@@ -14,6 +14,7 @@ const unitBody = {
   baseRate: { type: 'int', required: true, min: 100, max: 100000, label: 'Base rate' },
   description: { type: 'string', max: 500, label: 'Description' },
   amenities: { type: 'stringList', max: 12, label: 'Amenities' },
+  photos: { type: 'stringList', max: 4, label: 'Photos' },
   isActive: { type: 'boolean', label: 'Active' },
 };
 
@@ -57,6 +58,9 @@ router.get(
   }),
   units.quote,
 );
+
+// The photo library the owner picks a unit's photos from.
+router.get('/photos', units.photos);
 
 router.get('/:id', validate({ params: idParam }), units.show);
 

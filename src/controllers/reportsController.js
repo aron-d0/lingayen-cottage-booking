@@ -1,4 +1,6 @@
+import { exportBookingsXlsx } from '../services/bookingWorkbook.js';
 import { exportBookingsCsv, getSummary, getToday } from '../services/reportService.js';
+import { getStats } from '../services/statsService.js';
 import { addDays, todayInManila } from '../utils/dates.js';
 import { badRequest } from '../utils/httpError.js';
 
@@ -27,6 +29,26 @@ export async function summary(req, res) {
 
 export async function today(req, res) {
   res.json(await getToday(req.db));
+}
+
+export async function stats(req, res) {
+  res.json(await getStats(req.db, req.valid.query));
+}
+
+/** "Dec 19, 2026, 4:30 PM": when the file was made, in Manila time, for its subtitle. */
+const manilaNow = () =>
+  new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Manila',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date());
+
+export async function exportXlsx(req, res) {
+  const { filePath } = await exportBookingsXlsx(req.db, reportRange(req.valid.query), manilaNow());
+  res.download(filePath);
 }
 
 export async function exportCsv(req, res) {

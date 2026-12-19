@@ -1,5 +1,6 @@
 import { createUnit, deleteUnit, getUnit, listUnits, updateUnit } from '../services/unitService.js';
 import { getBookedRanges } from '../services/availability.js';
+import { PHOTO_LIBRARY, photoIds, toPhotoDto } from '../services/photos.js';
 import { getQuote, searchStays } from '../services/bookingService.js';
 import { addDays, todayInManila } from '../utils/dates.js';
 import { badRequest } from '../utils/httpError.js';
@@ -10,6 +11,10 @@ export async function list(req, res) {
   const { kind, guests, includeInactive } = req.valid.query;
   const units = await listUnits(req.db, { kind, minGuests: guests, includeInactive: includeInactive && isOwner(req.user) });
   res.json({ units });
+}
+
+export function photos(req, res) {
+  res.json({ photos: photoIds().map((id) => ({ ...toPhotoDto(id), set: PHOTO_LIBRARY[id].set })) });
 }
 
 export async function show(req, res) {

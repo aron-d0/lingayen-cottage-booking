@@ -74,12 +74,16 @@
           <div class="box live">
             <strong>Guest pages</strong
             ><span
-              ><code>/</code> search · <code>/unit</code> calendar and quote · <code>/register</code> · <code>/login</code> · <code>/bookings</code> ·
-              <code>/booking</code></span
+              ><code>/</code> search with photos · <code>/calendar</code> availability (month and week) · <code>/unit</code> gallery, calendar and
+              quote · <code>/register</code> · <code>/login</code> · <code>/bookings</code> · <code>/booking</code></span
             >
           </div>
           <div class="box live">
-            <strong>Staff and owner pages</strong><span><code>/desk</code> front desk · <code>/owner</code> reports, units, accounts</span>
+            <strong>Staff and owner pages</strong
+            ><span
+              ><code>/desk</code> front desk · <code>/owner</code> monthly and annual stats, reports, Excel/CSV export, units with photos,
+              accounts</span
+            >
           </div>
           <div class="box live">
             <strong>UI layer</strong
@@ -109,15 +113,15 @@
             <strong>Routes</strong
             ><span
               ><code>/api/auth</code> · <code>/api/units</code> · <code>/api/bookings</code> · <code>/api/payments</code> ·
-              <code>/api/reports</code> · <code>/api/users</code> · <code>/api/health</code> · <code>/api/holidays</code> ·
-              <code>/api/weather</code></span
+              <code>/api/reports</code> (summary, stats, csv, xlsx) · <code>/api/users</code> · <code>/api/calendar</code> ·
+              <code>/api/health</code> · <code>/api/holidays</code> · <code>/api/weather</code></span
             >
           </div>
           <div class="box live">
             <strong>Services</strong
             ><span
-              >bookingService · availability · pricing · bookingRules (status workflow) · paymentService · reportService · userService ·
-              unitService</span
+              >bookingService · availability · calendarService · pricing · bookingRules (status workflow) · paymentService · reportService ·
+              statsService · bookingWorkbook (Excel) · photos · userService · unitService</span
             >
           </div>
           <div class="box live">
@@ -137,17 +141,22 @@
           <div class="box live">
             <strong>SQLite tables</strong
             ><span
-              >users · sessions · units · bookings · payments · audit_logs. CHECK constraints and foreign keys enforce statuses, roles and check-out
-              after check-in.</span
+              >users · sessions · units (with photos) · bookings · payments · audit_logs. CHECK constraints and foreign keys enforce statuses, roles
+              and check-out after check-in.</span
             >
           </div>
           <div class="box live">
-            <strong>Files</strong><span><code>logs/access.log</code> · <code>logs/bookings.log</code> · <code>exports/bookings_*.csv</code></span>
+            <strong>Files</strong
+            ><span
+              ><code>logs/access.log</code> · <code>logs/bookings.log</code> · <code>exports/bookings_*.csv</code> and <code>.xlsx</code> (written by
+              our own zip + XML writer, <code>src/utils/xlsx.js</code>) · <code>public/img/units/*.webp</code> (28 sample photos)</span
+            >
           </div>
           <div class="box live">
             <strong>Sample data</strong
             ><span
-              ><code>npm run seed</code>: 22 accounts per role, 22 units, 150 bookings, 170+ payments. Auto-loaded when the database is empty.</span
+              ><code>npm run seed</code>: 22 accounts per role, 22 units with photos, 150 bookings around today plus a year of past stays (about 390
+              in all), about 600 payments. Auto-loaded when the database is empty.</span
             >
           </div>
         </div>
@@ -241,6 +250,31 @@
         </section>
       </div>
 
+      <div class="flows">
+        <section class="flow">
+          <h3>D. The availability calendar</h3>
+          <ol>
+            <li>Anyone opens <code>/calendar</code>: <code>GET /api/calendar?from&amp;to</code> (at most 42 days; filters: type, unit).</li>
+            <li><code>calendarService</code> loads each unit's booked ranges with the same <code>holdsDates</code> rule booking uses.</li>
+            <li>Holidays come from Nager.Date (fixed-date list if it's down); each date gets its free count per type.</li>
+            <li>Month view shows counts and holidays; a day lists every free unit with its photo and that day's price.</li>
+            <li>Clicking one opens <code>/unit</code> with that check-in and check-out, where the usual checks run again.</li>
+          </ol>
+        </section>
+        <section class="flow">
+          <h3>E. Monthly and annual stats, and the Excel export</h3>
+          <ol>
+            <li>The owner picks Monthly or Annual: <code>GET /api/reports/stats?period=month&amp;value=2026-12</code>.</li>
+            <li><code>statsService</code> counts days booked (real stays, clipped to the period), bookings that started, and money paid in.</li>
+            <li>The same numbers for the period before give the change; every unit is ranked; a year adds revenue per month.</li>
+            <li>
+              "Export to Excel": <code>GET /api/reports/bookings.xlsx</code>; <code>bookingWorkbook</code> builds three sheets with formulas, status
+              colours and a drop-down; <code>xlsx.js</code> zips them into the file.
+            </li>
+          </ol>
+        </section>
+      </div>
+
       <h2>Legend and what is not built yet</h2>
       <div class="notbuilt">
         <p>
@@ -260,6 +294,10 @@
           <li>
             <strong>Front-desk booking list as CSV</strong> (Planned): a download button on the desk page, reusing the owner report's CSV export
             (<code>csvField</code> in <code>reportService.js</code>).
+          </li>
+          <li>
+            <strong>Uploading the resort's own photos</strong> (Planned): today the owner picks from the photo library; an upload would add files to
+            it.
           </li>
         </ul>
       </div>

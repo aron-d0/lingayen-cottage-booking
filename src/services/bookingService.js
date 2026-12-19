@@ -8,6 +8,7 @@ import { getHolidayCalendar, yearsOfStay } from './holidays.js';
 import { getUnit, listUnits } from './unitService.js';
 import { expireStaleBookings, getBookedRanges, holdsDates } from './availability.js';
 import { emitBookingEvent } from './events.js';
+import { popularUnitIds } from './statsService.js';
 
 // Bookings: quoting, creating, editing, status changes and deletion.
 //
@@ -98,7 +99,10 @@ export async function searchStays(db, { checkIn, checkOut, guests, kind }, today
       return { unit, available: taken.length === 0, total: quote.total, downPayment: quote.downPayment, nights: quote.nights };
     }),
   );
-  // Available first, then cheapest.
+  // Available first, then cheapest. The three units booked most over the
+  // last 30 days carry a "Popular" tag, so guests see what sells.
+  const popular = new Set(await popularUnitIds(db, today));
+  for (const result of results) result.popular = popular.has(result.unit.id);
   results.sort((a, b) => Number(b.available) - Number(a.available) || a.total - b.total);
   const holidayNights = quoteStay({ baseRate: 1000, checkIn, checkOut, holidays }).breakdown.filter((night) => night.type === 'holiday');
   return { checkIn, checkOut, guests, results, holidayNights, holidaysDegraded: degraded };
