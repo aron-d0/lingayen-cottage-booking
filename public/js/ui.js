@@ -1,8 +1,4 @@
-// Small UI helpers shared by every page.
-//
-// h() builds DOM elements. Text always goes in as text nodes, never as
-// HTML, so a guest named "<script>alert(1)</script>" is displayed, not
-// run. That's why no page in this app uses innerHTML with data.
+// Shared UI helpers. h() adds text as text nodes, never HTML.
 
 export function h(tag, attrs = {}, ...children) {
   const element = document.createElement(tag);
@@ -51,11 +47,8 @@ export function addDays(iso, days) {
   return date.toISOString().slice(0, 10);
 }
 
-// ---------- How a stay is counted ----------
-// Cottages and rooms are booked the same way: a check-in date and a
-// check-out date. A stay is charged per day, from the check-in day up to
-// (not including) the check-out day, so Dec 12 → Dec 13 is 1 day. The
-// double-booking guard, the pricing and every screen use this one rule.
+// ---------- Stay dates ----------
+// Charged per day; the check-out day isn't charged.
 export const KIND_LABELS = Object.freeze({ cottage: 'Cottage', room: 'Room' });
 
 export const daysLabel = (days) => `${days} day${days === 1 ? '' : 's'}`;
@@ -116,7 +109,7 @@ export function clearFormErrors(form) {
   $$('[aria-invalid]', form).forEach((input) => input.removeAttribute('aria-invalid'));
 }
 
-/** One message under one field, without moving focus (for live checks while someone is still typing). */
+/** Show one field's error without moving focus. */
 export function markField(form, name, message) {
   const input = form.querySelector(`[name="${name}"]`);
   if (!input) return;
@@ -184,7 +177,7 @@ export function showError(container, error, retry) {
 }
 
 // ---------- Dialogs ----------
-/** A themed confirm dialog (the browser's confirm() can't be styled or read well on phones). Resolves true/false. */
+/** Styled confirm dialog. Resolves true or false. */
 export function confirmDialog({ title, message, confirmLabel = 'Confirm', danger = false, reasonLabel }) {
   return new Promise((resolve) => {
     const reasonInput = reasonLabel ? h('textarea', { id: 'dialog-reason', maxlength: '200' }) : null;
@@ -262,11 +255,7 @@ const EYE =
 const EYE_OFF =
   '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg>';
 
-/**
- * Wrap a password input with an eye button that shows or hides what was
- * typed. It is masked again before the form is sent, so the browser never
- * offers to save it as plain text.
- */
+/** Show/hide button for password inputs. */
 export function revealable(input) {
   const button = h('button', { type: 'button', class: 'reveal', 'aria-controls': input.id });
   const show = (on) => {
@@ -288,9 +277,5 @@ export function revealable(input) {
 
 export const params = () => new URLSearchParams(window.location.search);
 
-/**
- * Stop a page's script after an error has already been shown to the user.
- * Awaiting a promise that never settles ends the module quietly, without
- * throwing a second, raw error into the browser console.
- */
+/** Stop the page after an error has been shown. */
 export const stopPage = () => new Promise(() => {});

@@ -1,13 +1,7 @@
 import { all, run, nowIso } from '../db/client.js';
 import { DATE_HOLDING_STATUSES, UNPAID_HOLD_HOURS } from './bookingRules.js';
 
-// "Does this booking still hold its dates?" is asked in three places (the
-// overlap check when booking, the overlap check when changing dates, and
-// the public availability calendar), so the answer lives here once.
-//
-// A booking holds its dates if it is pending, confirmed or checked in,
-// EXCEPT a pending booking older than UNPAID_HOLD_HOURS with no payment:
-// that one has lapsed, and its dates are free for the next guest.
+// Whether a booking holds its dates: pending (unless lapsed), confirmed or checked in.
 
 export const holdCutoffIso = (now = Date.now()) => new Date(now - UNPAID_HOLD_HOURS * 60 * 60 * 1000).toISOString();
 
@@ -35,12 +29,7 @@ export async function getBookedRanges(db, unitId, { from, to }) {
   );
 }
 
-/**
- * Mark lapsed unpaid bookings as "expired" so staff see an accurate list.
- * Runs before booking lists and new bookings are processed, so no
- * background timer is needed. (The SQL above already ignores lapsed holds,
- * so availability is correct even between sweeps.)
- */
+/** Mark lapsed unpaid bookings as expired. */
 export async function expireStaleBookings(db) {
   const { changes } = await run(
     db,

@@ -19,8 +19,7 @@ import {
   withBusy,
 } from '../ui.js';
 
-// Owner pages: reports (monthly and annual stats, occupancy and income,
-// the Excel and CSV exports), the unit catalog, and accounts. Three tabs on one page, each loading its own data.
+// Owner page: reports, units and accounts tabs.
 
 const me = await initPage({ roles: ['owner'] });
 const main = $('main');
@@ -353,7 +352,7 @@ function initRangeReport(host) {
         return bar;
       });
 
-      // The case asks for an occupancy and income report: these two figures, plus occupancy per date.
+      // Occupancy and income, plus occupancy per date.
       body.replaceChildren(
         h(
           'div',
@@ -397,7 +396,7 @@ function initRangeReport(host) {
 }
 
 // ======================= Units =======================
-// The photo library, loaded once when the first unit form opens.
+// Photo library, loaded once.
 let photoLibrary = null;
 const loadPhotoLibrary = async () => (photoLibrary ??= (await get('/api/units/photos')).photos);
 

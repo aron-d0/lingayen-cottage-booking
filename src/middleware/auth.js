@@ -3,13 +3,7 @@ import { parseCookies } from '../utils/cookies.js';
 import { forbidden, unauthorized } from '../utils/httpError.js';
 import { findSessionUser } from '../services/userService.js';
 
-// Who is making this request?
-//
-// After log-in the browser holds a session cookie that is:
-//   httpOnly: page JavaScript can't read it, so an injected script can't steal it
-//   SameSite=Lax: other websites can't make the browser send it with a
-//                 form post to our API (cross-site request forgery)
-//   Secure (in production): only ever sent over HTTPS
+// Session cookie: httpOnly, SameSite=Lax, Secure in production.
 
 export const SESSION_COOKIE = 'baybay_session';
 

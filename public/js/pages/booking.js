@@ -24,9 +24,7 @@ import {
   withBusy,
 } from '../ui.js';
 
-// One booking, for every role. What you can do here depends on who you
-// are and what state the booking is in, and every button maps to one API
-// call whose rules the server enforces again (the buttons are only a convenience).
+// One booking. The buttons shown depend on role and status; the server checks again.
 
 const user = await initPage({ roles: ['guest', 'staff', 'owner'] });
 const main = $('main');

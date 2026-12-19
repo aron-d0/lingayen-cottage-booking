@@ -1,14 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-// The booking-feature contract: the behaviour ANY implementation of
-// "book a cottage" must have to be safe for a real resort. The same
-// tests run against two implementations:
-//
-//   test/booking-contract.test.js  → the engineered system (npm test, all pass)
-//   ai-slop/slop-contract.spec.js  → the unreviewed AI version (npm run test:slop, most fail)
-//
-// `target()` returns { post(path, body) → { status, body }, unitId, capacity, day(n) }.
+// Booking contract shared by this system and the ai-slop version.
 
 export function runBookingContract(label, target) {
   describe(`booking contract: ${label}`, () => {

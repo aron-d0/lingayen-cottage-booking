@@ -22,8 +22,7 @@ import {
   withBusy,
 } from '../ui.js';
 
-// One unit: details, a two-month availability calendar, and a live price
-// quote for the chosen dates. Guests book from here.
+// Unit page: details, availability calendar and price quote.
 
 const user = await initPage();
 const main = $('main');
@@ -44,7 +43,7 @@ main.removeAttribute('aria-busy');
 main.replaceChildren(); // clear the loading placeholders
 
 const initialCheckIn = params().get('checkIn') ?? addDays(today, 1);
-// Cottages and rooms are booked the same way: check-in and check-out dates (see stayInputs in ui.js).
+// Check-in and check-out dates.
 const stay = stayInputs({ checkIn: initialCheckIn, checkOut: params().get('checkOut') ?? addDays(initialCheckIn, 1), today });
 const dates = () => stay.read();
 const guests = h('input', {
@@ -127,7 +126,7 @@ main.append(
 );
 
 // ---------- Photo gallery ----------
-/** A large photo with thumbnails under it; arrow keys move between photos. The drawing if there are none. */
+/** Photo gallery; arrow keys move between photos. */
 function gallery(unit) {
   if (!unit.photos.length) return unitArt(unit.kind);
   let current = 0;
@@ -188,8 +187,7 @@ function monthGrid(firstOfMonth) {
     const classes = ['cell', date < today ? 'past' : '', isBooked(date) ? 'booked' : '', selected ? 'selected' : ''].filter(Boolean).join(' ');
     const label = `${formatShortDate(date)}${isBooked(date) ? ' · booked' : ''}`;
     if ((date >= today && !isBooked(date)) || canCheckOutOn(date)) {
-      // A free day is a button: the first click picks check-in, the next picks check-out.
-      // A booked day can still be the check-out day, since that day isn't used.
+      // Free days are buttons: first click is check-in, second is check-out.
       const action = canCheckOutOn(date) ? 'Check out on' : 'Check in on';
       const pick = h('button', { type: 'button', class: classes, title: `${action} ${label}`, 'aria-pressed': String(selected) }, String(day));
       pick.addEventListener('click', () => chooseDate(date));
@@ -235,7 +233,7 @@ function chooseDate(date) {
   calendarHint.textContent = pickingCheckOut ? 'Now click your check-out day.' : 'Click your check-in day, then your check-out day.';
 }
 
-// Opened without dates (not from a search): start on the first free day, not on a booked one.
+// Without dates in the URL, start on the first free day.
 let pickedFirstFreeDay = Boolean(params().get('checkIn'));
 function moveOffBookedDefault() {
   if (pickedFirstFreeDay) return;
@@ -299,7 +297,7 @@ async function loadQuote() {
             h('strong', {}, 'Already booked. '),
             'Some of these dates are taken. Pick other dates (booked days are crossed out in the calendar).',
           ),
-      // replaceChildren() would print a null as the text "null", so only add this note when it applies.
+      // Only add the note when it applies.
       ...(quote.holidaysDegraded ? [h('small', {}, 'Live holiday data is unavailable; only fixed-date holidays are priced in.')] : []),
     );
     bookButton.disabled = !quote.available;

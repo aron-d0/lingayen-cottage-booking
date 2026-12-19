@@ -1,6 +1,4 @@
-// The one place the browser talks to our REST API. Every call returns the
-// parsed JSON, or throws an ApiError carrying the server's message and any
-// per-field validation errors, so pages can show exactly what went wrong.
+// Calls to the REST API. Throws ApiError with the server's message and field errors.
 
 export class ApiError extends Error {
   constructor(status, message, fields = {}) {

@@ -1,12 +1,4 @@
-// The database schema. CHECK constraints repeat the most important rules
-// (valid roles and statuses, check-out after check-in, positive money) so
-// that even a bug in the JavaScript can't store an impossible record.
-// "IF NOT EXISTS" makes this safe to run on every start-up.
-//
-// Every id is AUTOINCREMENT. Without it, SQLite hands a deleted row's id to
-// the next new row, and a new booking would inherit the audit history (and
-// any bookmarked links) of a deleted one. AUTOINCREMENT guarantees an id is
-// never reused.
+// Database schema. CHECK constraints back up the main rules; AUTOINCREMENT so ids are never reused.
 
 const STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -65,8 +57,7 @@ const STATEMENTS = [
     updated_at     TEXT    NOT NULL,
     CHECK (check_out > check_in)
   )`,
-  // The overlap check filters by cottage and dates on every booking, so
-  // index exactly those columns.
+  // Index for the overlap check.
   'CREATE INDEX IF NOT EXISTS idx_bookings_unit_dates ON bookings (unit_id, check_in, check_out)',
   'CREATE INDEX IF NOT EXISTS idx_bookings_guest ON bookings (guest_id)',
 
@@ -101,9 +92,7 @@ const STATEMENTS = [
   )`,
 ];
 
-// Columns added after the first release. CREATE TABLE IF NOT EXISTS never
-// changes a table that already exists, so a database made by an older
-// version gets them here (the live database keeps its bookings this way).
+// Columns added later; older databases get them on start-up.
 const ADDED_COLUMNS = [['units', 'photos', "TEXT NOT NULL DEFAULT '[]'"]];
 
 export async function migrate(db) {

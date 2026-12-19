@@ -5,13 +5,7 @@ import { addDays, eachNight, nightsBetween, todayInManila } from '../utils/dates
 import { STATUS_LABELS, STAY_STATUSES } from './bookingRules.js';
 import { toBookingDto } from './bookingService.js';
 
-// Owner reports: occupancy (how full the resort was) and income (money
-// actually received), over any date range.
-//
-// Occupancy counts only real stays (confirmed, checked in, checked out),
-// date by date, clipped to the report window: each cottage day of use and
-// each room night is one "unit-date". A 3-night stay starting the day
-// before the window counts 2 nights, not 3.
+// Owner reports: occupancy and income for a date range.
 
 const EXPORT_DIR = path.join(process.cwd(), 'exports');
 
@@ -24,10 +18,7 @@ export function countOverlapNights(stay, from, to) {
 /** Percent with one decimal, and no division-by-zero surprises when a range has no units. */
 export const toPercent = (part, whole) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0);
 
-/**
- * @param {string} from  first night included, "YYYY-MM-DD"
- * @param {string} to    day after the last night (exclusive), like a check-out date
- */
+/** `to` is exclusive, like a check-out date. */
 export async function getSummary(db, { from, to }) {
   const nightsInRange = nightsBetween(from, to);
   const units = await all(db, 'SELECT id FROM units WHERE is_active = 1');
@@ -74,10 +65,7 @@ export async function getSummary(db, { from, to }) {
   };
 }
 
-/**
- * Front desk "today" board: who arrives (check-in date is today), who leaves
- * (check-out date is today or earlier, still checked in) and who is in-house.
- */
+/** Front desk board: check-ins, check-outs and guests staying. */
 export async function getToday(db, today = todayInManila()) {
   const select = `
     SELECT b.*, u.code AS unit_code, u.name AS unit_name, u.kind AS unit_kind, u.capacity AS unit_capacity,
@@ -99,11 +87,10 @@ export async function getToday(db, today = todayInManila()) {
   };
 }
 
-/** Quote a CSV field: wrap in quotes, double any quotes inside. Stops commas in names breaking columns. */
+/** Quote a CSV field. */
 export function csvField(value) {
   const text = value === null || value === undefined ? '' : String(value);
-  // A leading = + - @ makes spreadsheets run the cell as a formula ("CSV
-  // injection"); prefix a quote so a guest name like "=HYPERLINK(...)" stays text.
+  // Prefix formula characters to prevent CSV injection.
   const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
   return `"${safe.replaceAll('"', '""')}"`;
 }
@@ -112,11 +99,7 @@ export function toCsv(header, rows) {
   return [header, ...rows].map((row) => row.map(csvField).join(',')).join('\r\n');
 }
 
-/**
- * Write the bookings in a range to exports/bookings_<from>_to_<to>.csv and
- * return the file path. The file is also kept on disk, so the owner has a
- * record of exactly what was exported.
- */
+/** Write the bookings CSV to exports/ and return its path. */
 export async function exportBookingsCsv(db, { from, to }) {
   const rows = await all(
     db,

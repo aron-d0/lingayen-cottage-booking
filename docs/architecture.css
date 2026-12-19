@@ -1,6 +1,4 @@
-/* Architecture page styles. Inside the app it uses the app's self-hosted
-   Archivo and Atkinson Hyperlegible Next; opened straight from the
-   repository it falls back to Arial Narrow and the system font. */
+/* Architecture page styles; falls back to system fonts when opened from the repo. */
 @font-face {
   font-family: 'Archivo';
   font-display: swap;

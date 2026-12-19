@@ -1,8 +1,4 @@
-// One error type for every failure the API reports on purpose. A
-// controller or service throws `new HttpError(409, '...')` and the
-// error-handling middleware turns it into `{ "error": "..." }` with that
-// status. Anything that is NOT an HttpError is treated as a bug and
-// answered with a generic 500, so internal details never leak.
+// Errors the API returns on purpose; anything else becomes a 500.
 
 export class HttpError extends Error {
   constructor(status, message, details) {

@@ -4,9 +4,7 @@ import { createClient, DEMO, startTestServer } from '../testing/testServer.js';
 import { addDays, todayInManila } from '../src/utils/dates.js';
 import { run } from '../src/db/client.js';
 
-// Bookings end to end through real HTTP: create, read, edit, status
-// changes, delete, and the double-booking guard. Dates are relative to
-// today, far beyond the sample data, so these tests never expire.
+// Bookings over HTTP: create, read, edit, status, delete, double booking.
 
 let server;
 let guest;

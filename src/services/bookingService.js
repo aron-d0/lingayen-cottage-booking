@@ -10,17 +10,7 @@ import { expireStaleBookings, getBookedRanges, holdsDates } from './availability
 import { emitBookingEvent } from './events.js';
 import { popularUnitIds } from './statsService.js';
 
-// Bookings: quoting, creating, editing, status changes and deletion.
-//
-// The one rule this whole system exists for: a unit can never be booked
-// twice for the same date. It is enforced in two layers:
-//   1. a friendly pre-check (getQuote) so the guest sees "taken" before
-//      filling anything in, and
-//   2. the real guard: the INSERT itself only succeeds if no overlapping
-//      booking exists, checked inside the same SQL statement. SQLite runs
-//      one write at a time, so two guests pressing "Book" for the same
-//      weekend in the same millisecond can't both pass. The second insert
-//      changes 0 rows and gets a 409.
+// Bookings: quotes, create, edit, status changes, delete. The INSERT itself checks for overlaps, so a unit can't be double-booked.
 
 const isStaff = (user) => user.role === 'staff' || user.role === 'owner';
 
@@ -83,10 +73,7 @@ export async function getQuote(db, { unitId, checkIn, checkOut, guests }, today 
   };
 }
 
-/**
- * Search: every active unit that fits the group, priced for the dates and
- * marked available or not. One holiday lookup serves all units.
- */
+/** Units that fit the group, priced and marked available or not. */
 export async function searchStays(db, { checkIn, checkOut, guests, kind }, today = todayInManila()) {
   validateStayDates(checkIn, checkOut, today);
   const units = await listUnits(db, { kind, minGuests: guests });
@@ -99,8 +86,7 @@ export async function searchStays(db, { checkIn, checkOut, guests, kind }, today
       return { unit, available: taken.length === 0, total: quote.total, downPayment: quote.downPayment, nights: quote.nights };
     }),
   );
-  // Available first, then cheapest. The three units booked most over the
-  // last 30 days carry a "Popular" tag, so guests see what sells.
+  // Available first, then cheapest; top 3 most-booked units get a Popular tag.
   const popular = new Set(await popularUnitIds(db, today));
   for (const result of results) result.popular = popular.has(result.unit.id);
   results.sort((a, b) => Number(b.available) - Number(a.available) || a.total - b.total);
@@ -108,7 +94,7 @@ export async function searchStays(db, { checkIn, checkOut, guests, kind }, today
   return { checkIn, checkOut, guests, results, holidayNights, holidaysDegraded: degraded };
 }
 
-/** Resolve whose booking this is: a guest books for themselves; staff book on behalf of a registered guest. */
+/** Guests book for themselves; staff book for a registered guest. */
 async function resolveGuestId(db, user, guestId) {
   if (!isStaff(user)) return user.id;
   if (!guestId) throw badRequest('Choose the guest this booking is for.');
@@ -129,9 +115,7 @@ export async function createBooking(db, user, input, today = todayInManila()) {
   const hold = holdsDates('x');
   const now = nowIso();
 
-  // A reference collision is astronomically rare (31^4 codes per day),
-  // but if it ever happens, the UNIQUE constraint rejects it and we simply
-  // draw a new code instead of failing the guest's booking.
+  // Retry with a new reference if it collides.
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     const reference = bookingReference(input.checkIn);
     let result;
@@ -217,7 +201,7 @@ export async function listBookings(db, user, { status, q, from, to, unitId, sort
   }
 
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
-  // 'newest' puts the most recently made bookings on top (the front desk's list); 'stay' sorts by check-in date.
+  // 'newest' sorts by booking time, 'stay' by check-in date.
   const order = sort === 'newest' ? 'b.created_at DESC, b.id DESC' : 'b.check_in DESC, b.id DESC';
   const rows = await all(db, `${BOOKING_SELECT} ${whereSql} ORDER BY ${order} LIMIT ? OFFSET ?`, [...args, limit, offset]);
   const { total } = await get(
@@ -228,10 +212,7 @@ export async function listBookings(db, user, { status, q, from, to, unitId, sort
   return { bookings: rows.map(toBookingDto), total };
 }
 
-/**
- * One booking. Guests asking for someone else's booking get 404, not 403,
- * so the API doesn't even confirm that the booking exists.
- */
+/** One booking. Other guests' bookings return 404. */
 export async function getBooking(db, user, id) {
   const row = await get(db, `${BOOKING_SELECT} WHERE b.id = ?`, [id]);
   if (!row || (!isStaff(user) && row.guest_id !== user.id)) throw notFound('Booking not found.');
@@ -255,11 +236,7 @@ export async function getBookingHistory(db, bookingId) {
   }));
 }
 
-/**
- * Edit a booking. Dates can change only while nothing has been paid,
- * because the price changes with the dates; after a payment, the clean
- * path is cancel-and-rebook so every peso stays traceable to one total.
- */
+/** Edit a booking. Dates can only change while nothing has been paid. */
 export async function updateBooking(db, user, id, input, today = todayInManila()) {
   const booking = await getBooking(db, user, id);
   if (isFinal(booking.status) || booking.status === 'checked_in') {
@@ -341,8 +318,7 @@ export async function changeStatus(db, user, id, { status, reason }, today = tod
 
   const timestampColumn = STATUS_TIMESTAMP[status];
   const now = nowIso();
-  // "AND status = ?" makes this safe if two staff click at the same time:
-  // only the first update matches; the second sees 0 rows changed.
+  // Only the first of two simultaneous updates matches.
   const { changes } = await run(
     db,
     `UPDATE bookings
@@ -369,11 +345,7 @@ export async function changeStatus(db, user, id, { status, reason }, today = tod
   return getBooking(db, user, id);
 }
 
-/**
- * Delete a booking record. Only bookings with no money attached can be
- * deleted (a mistaken or abandoned request); anything with a payment is
- * part of the income records and must be cancelled instead.
- */
+/** Delete a booking with no payments; paid ones must be cancelled. */
 export async function deleteBooking(db, user, id) {
   const booking = await getBooking(db, user, id);
   if (user.role === 'staff') throw forbidden('Only the owner or the guest who made it can delete a booking.');
@@ -387,10 +359,7 @@ export async function deleteBooking(db, user, id) {
   emitBookingEvent('booking.deleted', { db, actorId: user.id, bookingId: id, details: { reference: booking.reference } });
 }
 
-/**
- * Called by the payment service after money arrives: a pending booking
- * whose down payment is now covered becomes confirmed automatically.
- */
+/** Confirm a pending booking once its down payment is covered. */
 export async function confirmIfDownPaymentCovered(db, bookingId, actorId = null) {
   const row = await get(db, `${BOOKING_SELECT} WHERE b.id = ?`, [bookingId]);
   if (!row || row.status !== 'pending' || Number(row.amount_paid) < row.down_payment) return false;

@@ -8,14 +8,7 @@ import { BOOKING_NOTES, DEMO_PASSWORDS, FIRST_NAMES, LAST_NAMES, UNIT_TYPES } fr
 import { PHOTO_SETS, photosForUnit } from '../services/photos.js';
 import { openDatabase, get } from './client.js';
 
-// Sample data loader: `npm run seed` wipes the database and loads it
-// fresh. The server also calls seedDatabase() on its own when it starts
-// with an empty database (see server.js).
-//
-// Booking dates are generated relative to TODAY, so the demo always shows
-// guests arriving today, people in-house, upcoming weekends and past
-// stays, whatever day the seed runs. A seeded random generator keeps the
-// data the same from run to run.
+// Sample data: npm run seed. Dates are relative to today; a fixed random seed keeps it repeatable.
 
 const USERS_PER_ROLE = 22;
 const BOOKING_TARGET = 150;
@@ -31,10 +24,7 @@ function createRandom(seed) {
   };
 }
 
-/**
- * The three demo log-ins carry the usual Filipino placeholder names, so
- * nobody mistakes them for a real person. No generated account reuses them.
- */
+/** Placeholder names for the three demo accounts. */
 export const DEMO_NAMES = Object.freeze({ owner: 'Pedro Reyes', staff: 'Maria Santos', guest: 'Juan Dela Cruz' });
 
 function buildPeople(random, count) {
@@ -95,7 +85,7 @@ function buildUnits() {
         baseRate: rate,
         description,
         amenities,
-        // Three photos of this type, starting at a different one per unit, so each has its own cover.
+        // Three photos per unit, each starting at a different one.
         photos: photosForUnit(PHOTO_SETS[name], n),
       });
     }
@@ -103,11 +93,7 @@ function buildUnits() {
   return units;
 }
 
-/**
- * Lay out bookings without overlaps: pick a unit and dates, keep them only
- * if that unit is free, and repeat until the target count is reached.
- * Each booking's status follows from where it sits relative to today.
- */
+/** Lay out bookings without overlaps; status depends on the dates. */
 function planBookings(random, units, guestIds, today) {
   const taken = new Map(units.map((_, index) => [index, []]));
   const holidays = new Map();
@@ -117,8 +103,7 @@ function planBookings(random, units, guestIds, today) {
   const pick = (list) => list[Math.floor(random() * list.length)];
   const plans = [];
 
-  // A few guaranteed scenarios first, so the demo always has them.
-  // `nights` is the number of days booked (check-out day not counted).
+  // Fixed scenarios so the demo always has them.
   const scripted = [
     { kind: 'cottage', offset: 0, nights: 1, status: 'confirmed' }, // arriving today
     { kind: 'room', offset: 0, nights: 2, status: 'pending' }, // arriving today, not yet paid
@@ -138,8 +123,7 @@ function planBookings(random, units, guestIds, today) {
     }
     const unit = units[unitIndex];
     let offset = script ? script.offset : Math.floor(random() * 75) - 40; // 40 days back to 35 ahead
-    // Beach demand is weekend-heavy (the case: double bookings on weekends), so
-    // most random stays are nudged to start on a Saturday.
+    // Most stays start on a Saturday.
     if (!script && random() < 0.6) {
       const weekday = new Date(`${addDays(today, offset)}T00:00:00Z`).getUTCDay();
       offset += (6 - weekday + 7) % 7;
@@ -160,8 +144,7 @@ function planBookings(random, units, guestIds, today) {
     const guests = Math.max(1, Math.min(unit.capacity, Math.round(unit.capacity * (0.5 + random() * 0.5))));
     const quote = quoteStay({ baseRate: unit.baseRate, checkIn, checkOut, holidays });
 
-    // Every real stay, past or future, occupies its unit. Only a cancelled
-    // booking leaves the dates free (it may overlap a later booking).
+    // Cancelled bookings don't hold their dates.
     if (status !== 'cancelled') {
       taken.get(unitIndex).push({ checkIn, checkOut });
     }
@@ -172,18 +155,11 @@ function planBookings(random, units, guestIds, today) {
   return plans;
 }
 
-// How busy each month is at a Lingayen beach, January to December, for the
-// past-year history: summer (March to May) and the December holidays are
-// peak; the rainy months (July to September) are quiet.
+// Monthly demand: busiest in summer and December.
 const MONTH_DEMAND = [0.6, 0.5, 0.85, 1, 1, 0.6, 0.35, 0.3, 0.3, 0.45, 0.55, 0.9];
 const HISTORY_TARGET = 240;
 
-/**
- * About a year of finished stays before the recent ones, so the owner's
- * monthly and annual stats have something to compare. They have their own
- * random generator, so adding them didn't change the 150 recent bookings,
- * and they end before the recent ones start (41 days ago), so nothing overlaps.
- */
+/** A year of past stays for the stats, with its own random generator. */
 function planHistory(units, guestIds, today) {
   const random = createRandom(20251208);
   const taken = new Map(units.map((_, index) => [index, []]));
@@ -244,8 +220,7 @@ export async function seedDatabase(db, { today = todayInManila(), quiet = false 
       'DELETE FROM sessions',
       'DELETE FROM units',
       'DELETE FROM users',
-      // AUTOINCREMENT remembers the highest id ever used. Reset that too,
-      // so a re-seeded database always has units 1–22 and booking links stay stable.
+      // Reset AUTOINCREMENT so ids start at 1.
       'DELETE FROM sqlite_sequence',
     ],
     'write',
@@ -286,7 +261,7 @@ export async function seedDatabase(db, { today = todayInManila(), quiet = false 
   const unitRows = (await db.execute('SELECT id FROM units ORDER BY id')).rows;
   const guestIds = userRows.filter((row) => row.role === 'guest').map((row) => Number(row.id));
   const staffIds = userRows.filter((row) => row.role !== 'guest').map((row) => Number(row.id));
-  // The recent bookings keep ids 1–150 (and their links); the past year's stays come after them.
+  // Recent bookings first (ids 1–150), then the history.
   const plans = [...planBookings(random, units, guestIds, today), ...planHistory(units, guestIds, today)];
 
   const statements = [];
@@ -301,10 +276,7 @@ export async function seedDatabase(db, { today = todayInManila(), quiet = false 
     } while (usedReferences.has(reference));
     usedReferences.add(reference);
 
-    // Pending bookings were made within the last few hours, so their 24-hour hold is still active.
-    // Everything else was booked 3–22 days before arrival, but never "in the future".
-    // The time of day (8 AM–9 PM Manila) comes from the reference, so the random sequence, and so
-    // the rest of the sample data, stays the same.
+    // Pending bookings were made a few hours ago; the rest 3–22 days before arrival.
     let createdDate = addDays(plan.checkIn, -(3 + Math.floor(random() * 20)));
     if (createdDate >= today) createdDate = addDays(today, -1 - Math.floor(random() * 5));
     const minuteOfDay = [...reference.slice(-4)].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 7) % 780;
@@ -349,11 +321,9 @@ export async function seedDatabase(db, { today = todayInManila(), quiet = false 
       ],
     });
 
-    // Payments that match each status: confirmed and later have the down
-    // payment; checked-out stays are fully paid; some in-house guests have
-    // settled early.
+    // Payments that match each status.
     const payments = [];
-    // A no-show must have been confirmed first (TRANSITIONS only allows confirmed → no_show), so it has a down payment.
+    // A no-show was confirmed first, so it has a down payment.
     const paidDownPayment = ['confirmed', 'checked_in', 'checked_out', 'no_show'].includes(plan.status);
     const downPaidOn = addDays(createdAt.slice(0, 10), 1) < today ? addDays(createdAt.slice(0, 10), 1) : today;
     if (paidDownPayment) payments.push({ kind: 'down_payment', amount: plan.quote.downPayment, at: downPaidOn });

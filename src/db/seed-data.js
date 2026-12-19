@@ -1,6 +1,4 @@
-// Made-up sample data. Every name is a random first + last name
-// combination and every email uses a reserved test domain (.test or
-// example.com), so no real person's details are in the system.
+// Made-up sample data with reserved test email domains.
 
 export const FIRST_NAMES = [
   'Andrea',

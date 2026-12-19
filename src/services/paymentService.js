@@ -7,20 +7,7 @@ import { confirmIfDownPaymentCovered, getBooking } from './bookingService.js';
 import { emitBookingEvent } from './events.js';
 import { createInvoice, getInvoice, isValidCallbackToken, isXenditEnabled } from './xendit.js';
 
-// Payments, two ways:
-//   • at the front desk: staff record cash, GCash or bank transfer
-//     received in person (recordDeskPayment)
-//   • online: the guest pays the down payment or balance on Xendit's
-//     hosted checkout (startOnlinePayment)
-//
-// An online payment is NEVER marked paid because the browser came back
-// to a "success" URL (anyone can type that URL). It is marked paid only
-// after the server asks Xendit itself and Xendit says the invoice is PAID,
-// either from the webhook or from the return-page check below.
-//
-// Without Xendit keys (e.g. on a teammate's laptop), online payment runs
-// in SIMULATED mode: a local stand-in checkout page that goes through the
-// exact same markPaymentPaid() path, clearly labelled as simulated.
+// Payments at the front desk or online through Xendit (simulated when no keys are set). Online payments are confirmed with Xendit, never from the return URL.
 
 export const PAYMENT_METHODS = ['cash', 'gcash', 'bank_transfer'];
 
@@ -121,11 +108,7 @@ export async function recordDeskPayment(db, staff, bookingId, { amount, method, 
   return toPaymentDto(await get(db, `${PAYMENT_SELECT} WHERE p.id = ?`, [lastId]));
 }
 
-/**
- * Start an online payment for the amount due now. The amount is read from
- * the database (never from the request), so a guest can't pay ₱1 for a
- * ₱6,000 stay by editing the request in their browser.
- */
+/** Start an online payment for the amount due, read from the database. */
 export async function startOnlinePayment(db, guest, bookingId) {
   const booking = await getBooking(db, guest, bookingId);
   if (booking.guest.id !== guest.id) throw forbidden('Only the guest who made this booking can pay for it online.');
@@ -177,11 +160,7 @@ export async function startOnlinePayment(db, guest, bookingId) {
   return { paymentId, amount, kind, mode, checkoutUrl };
 }
 
-/**
- * Mark a pending payment paid, exactly once. "AND status = 'pending'"
- * makes this idempotent: Xendit may deliver the same webhook several
- * times, and the return-page check may race it; only the first one counts.
- */
+/** Mark a payment paid once, even if called twice. */
 async function markPaymentPaid(db, payment, { channel, paidAt }) {
   const { changes } = await run(
     db,
@@ -211,14 +190,7 @@ async function reconcileWithXendit(db, payment) {
   return invoice.status;
 }
 
-/**
- * POST /api/payments/xendit/webhook. Steps:
- *   1. reject anything without the correct x-callback-token (401)
- *   2. find our payment by invoice id; unknown invoices are acknowledged
- *      and ignored (one Xendit account can serve several apps)
- *   3. don't trust the webhook body's status: ask Xendit for the invoice
- *      and act on that answer
- */
+/** Xendit webhook: check the token, then confirm the invoice with Xendit. */
 export async function handleXenditWebhook(db, { callbackToken, body }) {
   if (!isValidCallbackToken(callbackToken)) {
     throw new HttpError(401, 'Invalid callback token.');
@@ -230,11 +202,7 @@ export async function handleXenditWebhook(db, { callbackToken, body }) {
   return { received: true, status };
 }
 
-/**
- * When the guest lands back on our site after paying, the page asks us to
- * re-check the payment. That works even on localhost, where Xendit's
- * webhook can't reach us. Same rule: we ask Xendit, we don't trust the URL.
- */
+/** Re-check a payment with Xendit when the guest returns. */
 export async function syncOnlinePayment(db, user, paymentId) {
   const payment = await get(db, 'SELECT * FROM payments WHERE id = ?', [paymentId]);
   if (!payment) throw notFound('Payment not found.');
@@ -246,7 +214,7 @@ export async function syncOnlinePayment(db, user, paymentId) {
   return toPaymentDto(await get(db, `${PAYMENT_SELECT} WHERE p.id = ?`, [paymentId]));
 }
 
-/** The simulated checkout's "Pay" / "Fail" buttons. Refused whenever real test-mode keys are configured. */
+/** Simulated checkout result; only when Xendit is off. */
 export async function completeSimulatedPayment(db, user, paymentId, outcome) {
   if (paymentMode() !== 'simulated') throw notFound('Simulated payments are switched off while Xendit is configured.');
   const payment = await get(db, "SELECT * FROM payments WHERE id = ? AND provider = 'simulated'", [paymentId]);

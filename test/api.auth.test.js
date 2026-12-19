@@ -2,8 +2,7 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient, DEMO, startTestServer } from '../testing/testServer.js';
 
-// The first-visit path, automated: sign up a brand-new user, log in as
-// that user, and log in as the sample user of every role.
+// Sign up, then log in as every role.
 
 let server;
 before(async () => {
@@ -129,7 +128,7 @@ describe('sessions', () => {
 });
 
 describe('owner account management (PATCH /api/users/:id)', () => {
-  // Generated sample accounts (never the demo log-ins), picked by position so tests don't collide.
+  // Sample accounts picked by position so tests don't collide.
   async function sampleAccount(owner, role, index) {
     const { body } = await owner.get(`/api/users?role=${role}&limit=10`);
     return body.users.filter((user) => !Object.values(DEMO).some(([email]) => email === user.email) && user.isActive)[index];

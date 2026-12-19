@@ -2,9 +2,7 @@ import { badRequest } from '../utils/httpError.js';
 import { addDays, eachNight, nightsBetween, parseIsoDate } from '../utils/dates.js';
 import { roundPeso } from '../utils/money.js';
 
-// Pricing rules for every stay. The browser only ever *displays* these
-// numbers; the server recomputes the total from the database rate when a
-// booking is saved, so a tampered request can't lower the price.
+// Pricing rules. The server always recomputes the total.
 
 export const PRICING_RULES = Object.freeze({
   holidaySurcharge: 0.3, // Philippine public holidays (Nager.Date): +30%; every other day is the base rate
@@ -16,12 +14,7 @@ export const STAY_LIMITS = Object.freeze({
   maxDaysAhead: 365,
 });
 
-/**
- * Check a requested stay's dates and return the number of days charged.
- * Cottages and rooms work the same way: check-in day included, check-out
- * day not, so Dec 12 → Dec 13 is 1 day. Each problem is a 400 whose
- * `fields` names the date input it belongs to, so the page shows it there.
- */
+/** Validate stay dates and return the number of days. */
 export function validateStayDates(checkIn, checkOut, today) {
   const fail = (field, message) => badRequest(message, { [field]: message });
   if (!parseIsoDate(checkIn)) throw fail('checkIn', 'Check-in must be a valid date (YYYY-MM-DD).');
@@ -36,7 +29,7 @@ export function validateStayDates(checkIn, checkOut, today) {
   return days;
 }
 
-/** The rate for one day (cottage) or night (room), and why: a holiday rate, or the unit's base rate. */
+/** Rate for one day: holiday rate or base rate. */
 export function nightlyRate(baseRate, date, holidays) {
   if (holidays.has(date)) {
     return {
@@ -49,14 +42,7 @@ export function nightlyRate(baseRate, date, holidays) {
   return { date, type: 'regular', label: 'Regular', rate: baseRate };
 }
 
-/**
- * Price a stay day by day: each cottage day or room night is priced on its own date.
- *
- * @param {number} baseRate             the unit's base rate in pesos
- * @param {string} checkIn / checkOut   "YYYY-MM-DD"
- * @param {Map<string,string>} holidays date → holiday name
- * @returns {{ nights, breakdown, total, downPayment, balance }}
- */
+/** Price a stay day by day. */
 export function quoteStay({ baseRate, checkIn, checkOut, holidays = new Map() }) {
   if (!Number.isInteger(baseRate) || baseRate <= 0) {
     throw badRequest('This unit has no valid rate set.');

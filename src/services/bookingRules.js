@@ -1,16 +1,7 @@
 import { badRequest, conflict, forbidden } from '../utils/httpError.js';
 import { formatPeso } from '../utils/money.js';
 
-// The booking lifecycle, written down as data instead of scattered
-// if-statements. Every status change in the system goes through
-// assertCanTransition(), so this table IS the workflow:
-//
-//   pending ──► confirmed ──► checked_in ──► checked_out
-//      │            │
-//      ├► cancelled ├► cancelled
-//      └► expired   └► no_show
-//
-// checked_out, cancelled, no_show and expired are final: nothing leaves them.
+// Booking status workflow. Every status change goes through assertCanTransition().
 
 export const BOOKING_STATUSES = ['pending', 'confirmed', 'checked_in', 'checked_out', 'cancelled', 'no_show', 'expired'];
 
@@ -30,14 +21,10 @@ export const DATE_HOLDING_STATUSES = ['pending', 'confirmed', 'checked_in'];
 /** Statuses counted as real stays in occupancy and income reports. */
 export const STAY_STATUSES = ['confirmed', 'checked_in', 'checked_out'];
 
-/**
- * An unpaid booking holds its dates this long. Without a limit, someone
- * could "book" every weekend in December and never pay, which recreates
- * the exact problem this system exists to solve.
- */
+/** How long an unpaid booking holds its dates. */
 export const UNPAID_HOLD_HOURS = 24;
 
-/** Which statuses each role may move a booking into by hand. "expired" is set by the system only. */
+/** Which statuses each role may set by hand. */
 const ROLE_TARGETS = Object.freeze({
   guest: ['cancelled'],
   staff: ['confirmed', 'checked_in', 'checked_out', 'cancelled', 'no_show'],
@@ -58,15 +45,7 @@ export const canTransition = (from, to) => (TRANSITIONS[from] ?? []).includes(to
 
 export const isFinal = (status) => (TRANSITIONS[status] ?? []).length === 0;
 
-/**
- * Throws an HttpError explaining why `booking` can't move to `to`, or
- * returns quietly if it can. Pure: everything it needs is passed in, which
- * is what makes every rule here unit-testable without a database.
- *
- * @param {object} booking   { status, checkIn, checkOut, downPayment, totalAmount }
- * @param {string} to        target status
- * @param {object} context   { role, today, amountPaid }
- */
+/** Throws an HttpError if the booking can't move to `to`. */
 export function assertCanTransition(booking, to, { role, today, amountPaid }) {
   if (!BOOKING_STATUSES.includes(to)) {
     throw badRequest(`"${to}" is not a booking status.`);
@@ -100,8 +79,7 @@ export function assertCanTransition(booking, to, { role, today, amountPaid }) {
       if (today < booking.checkIn) throw conflict('A guest can only be marked as a no-show on or after the check-in date.');
       break;
     case 'cancelled':
-      // Guests can cancel up to the day before arrival. On the day itself
-      // the front desk decides (a guest may already be on the way).
+      // Guests can cancel up to the day before arrival.
       if (role === 'guest' && today >= booking.checkIn) {
         throw conflict('Same-day cancellations are handled at the front desk. Please call the resort.');
       }

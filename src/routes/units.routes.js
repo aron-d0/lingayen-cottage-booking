@@ -51,8 +51,7 @@ router.get(
       unitId: { type: 'int', required: true, min: 1, label: 'Unit' },
       checkIn: { type: 'date', required: true, label: 'Check-in' },
       checkOut: { type: 'date', required: true, label: 'Check-out' },
-      // No fixed maximum here: the unit's own capacity gives a more useful
-      // message ("Nipa Kubo 4 fits up to 6 guests") than a generic limit.
+      // No fixed maximum; the unit's capacity is checked instead.
       guests: { type: 'int', required: true, min: 1, label: 'Guests' },
     },
   }),

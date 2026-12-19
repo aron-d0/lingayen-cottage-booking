@@ -1,9 +1,7 @@
 import { get, post } from './api.js';
 import { $, h, toast } from './ui.js';
 
-// Shared page chrome: header with role-aware navigation, footer, theme
-// toggle. Every page calls initPage() first; it returns the logged-in user
-// (or null) and sends people to log in when a page needs it.
+// Header, footer and theme toggle shared by every page.
 
 const LOGO = () => {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -119,11 +117,7 @@ function renderFooter() {
   );
 }
 
-/**
- * @param {object} options
- * @param {string[]} [options.roles] roles allowed on this page; others are redirected
- * @returns {Promise<object|null>} the logged-in user
- */
+/** Returns the logged-in user; redirects if the role isn't allowed. */
 export async function initPage({ roles } = {}) {
   let user = null;
   try {

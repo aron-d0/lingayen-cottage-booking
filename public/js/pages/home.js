@@ -20,8 +20,7 @@ import {
   withBusy,
 } from '../ui.js';
 
-// Home: the guest's main screen. Search dates → see which cottages and
-// rooms are free and what the stay costs, before signing up for anything.
+// Home: search dates, see what's free and the price.
 
 const user = await initPage();
 const main = $('main');

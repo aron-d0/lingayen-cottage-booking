@@ -1,14 +1,7 @@
 import { HttpError } from '../utils/httpError.js';
 import { safeEqual } from '../utils/codes.js';
 
-// Xendit (https://xendit.co) in TEST MODE: Philippine e-wallets (GCash,
-// Maya), QR Ph and cards on Xendit's own hosted checkout page, so card and
-// e-wallet details never touch this server. No real money moves; test
-// keys only work against Xendit's sandbox.
-//
-// The keys are read from the environment on every call (not once at
-// start-up) so tests can switch modes. With no secret key set, the app
-// runs payments in SIMULATED mode instead (see paymentService.js).
+// Xendit test-mode invoices. Without a secret key, payments are simulated.
 
 const API_BASE = 'https://api.xendit.co';
 const TIMEOUT_MS = 10000;
@@ -68,11 +61,7 @@ export async function getInvoice(invoiceId) {
   };
 }
 
-/**
- * Xendit signs each webhook by sending our account's "callback
- * verification token" in the x-callback-token header. Anyone can POST to
- * our webhook URL, but only Xendit knows that token.
- */
+/** Check Xendit's x-callback-token. */
 export function isValidCallbackToken(headerValue) {
   const expected = xenditCallbackToken();
   return expected.length > 0 && safeEqual(headerValue, expected);

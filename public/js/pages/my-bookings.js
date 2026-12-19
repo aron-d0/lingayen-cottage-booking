@@ -2,7 +2,7 @@ import { get, query } from '../api.js';
 import { initPage } from '../layout.js';
 import { $, daysLabel, h, peso, showEmpty, showError, showLoading, stayRange, statusBadge, todayManila } from '../ui.js';
 
-// A guest's bookings: upcoming first, then past stays (the latest few, with a button for the rest).
+// A guest's bookings: upcoming, then past.
 
 const PAST_SHOWN = 6;
 

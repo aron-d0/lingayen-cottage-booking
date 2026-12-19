@@ -1,16 +1,4 @@
-/*
- * Baybay design system.
- * Palette taken from Lingayen beach itself: dry sand, the deep green-blue
- * of the gulf, and the coral of a Pangasinan sunset. One accent (sea) for
- * actions, coral only for money owed and warnings, so colour always means
- * something.
- *
- * Type: Archivo, semi-condensed and heavy, for headings (the look of a
- * painted resort signboard), and Atkinson Hyperlegible Next for text, a
- * typeface designed by the Braille Institute to stay readable for people
- * with low vision. Both are self-hosted: no third-party font requests.
- * Square-ish corners and firm borders keep the signage feel.
- */
+/* Baybay styles: sand, sea and coral colours; Archivo headings, Atkinson Hyperlegible text. */
 
 @font-face {
   font-family: 'Archivo';
@@ -91,7 +79,7 @@
   color-scheme: light;
 }
 
-/* Dark palette: night on the gulf. Used when the OS asks for it, or when chosen with the toggle. */
+/* Dark theme. */
 :root[data-theme='dark'] {
   --bg: #0d191c;
   --surface: #14252a;
@@ -570,7 +558,7 @@ textarea[aria-invalid='true'] {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   gap: 12px;
-  /* Top-aligned: some fields have a hint under them (hours, "1 = that day only") and some don't. */
+  /* Top-aligned because some fields have a hint and some don't. */
   align-items: start;
   box-shadow: var(--shadow);
 }

@@ -1,9 +1,7 @@
 import { authenticate, createSession, createUser, deleteSession } from '../services/userService.js';
 import { clearSessionCookie, setSessionCookie } from '../middleware/auth.js';
 
-// Controllers translate HTTP into service calls and back: read the
-// validated input, call the service, send JSON with the right status.
-// Business rules live in services/, not here.
+// Auth controllers.
 
 export async function register(req, res) {
   const user = await createUser(req.db, { ...req.valid.body, role: 'guest' });

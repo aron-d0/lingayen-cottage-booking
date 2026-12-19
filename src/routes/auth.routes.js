@@ -32,8 +32,7 @@ router.post(
 );
 
 router.post('/logout', auth.logout);
-// Answers { user: null } for visitors instead of 401: "nobody is logged in" is a normal
-// answer to "who am I?", and every public page asks it on load.
+// Returns { user: null } when nobody is logged in.
 router.get('/me', auth.me);
 
 export default router;

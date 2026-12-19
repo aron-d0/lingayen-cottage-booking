@@ -4,9 +4,7 @@ import { createApp } from './app.js';
 import { openDatabase, get } from './db/client.js';
 import { seedDatabase } from './db/seed.js';
 
-// Starts the server: open the database (retrying briefly if the disk or
-// volume isn't ready yet, which happens on Railway right after a deploy),
-// seed sample data if the database is empty, then listen on PORT.
+// Opens the database (with retries), seeds it if empty, then listens on PORT.
 
 async function openWithRetry(url, attempts = 5) {
   for (let attempt = 1; ; attempt += 1) {
@@ -23,8 +21,7 @@ async function openWithRetry(url, attempts = 5) {
 async function main() {
   const db = await openWithRetry(config.databaseUrl);
 
-  // Free hosting can start from an empty disk. Rather than demoing an
-  // empty system, load the sample data automatically the first time.
+  // Seed an empty database on first start.
   const { count } = await get(db, 'SELECT COUNT(*) AS count FROM users');
   if (count === 0) {
     console.log('[db] empty database: loading sample data...');

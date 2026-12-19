@@ -1,14 +1,4 @@
-// Shared set-up for the API tests (kept outside test/ so `node --test`
-// doesn't run it as a test file).
-//
-// Each test file gets its own server on a random free port (port 0)
-// backed by a fresh in-memory database with the sample data loaded, so
-// tests never touch the real database and never depend on each other.
-//
-// The internet is switched off: any fetch() to a host other than the test
-// server is rejected, so the holiday and weather services hit their
-// failure paths instead of the real APIs. Tests that need a specific API
-// answer mock fetch themselves.
+// Test server: in-memory database with sample data, internet off.
 
 process.env.NODE_ENV = 'test';
 process.env.BCRYPT_ROUNDS = '4'; // the real cost (10) would make seeding 66 users slow
@@ -21,7 +11,7 @@ const { seedDatabase } = await import('../src/db/seed.js');
 
 export const realFetch = globalThis.fetch;
 
-/** Route fetch(): test-server URLs go through, everything else is "offline" unless a handler is given. */
+/** Let test-server URLs through; block everything else. */
 export function installOfflineFetch(externalHandler) {
   globalThis.fetch = (url, options) => {
     const href = String(url);
@@ -52,10 +42,7 @@ export async function startTestServer({ seed = true } = {}) {
   };
 }
 
-/**
- * A tiny API client that remembers its session cookie, like a browser.
- * `client.post('/api/bookings', body)` → { status, body, headers }
- */
+/** API client that keeps its session cookie. */
 export function createClient(baseUrl) {
   let cookie = '';
   async function request(method, path, body, extraHeaders = {}) {

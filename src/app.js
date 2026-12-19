@@ -16,28 +16,15 @@ import userRoutes from './routes/users.routes.js';
 const ROOT = process.cwd();
 const fontDir = (name) => path.join(ROOT, 'node_modules', '@fontsource-variable', name, 'files');
 
-/**
- * Build the Express app. The database is passed in rather than imported,
- * so tests can hand it a fresh in-memory database and the real server a
- * file on disk.
- *
- * Middleware runs top to bottom for every request (the request-response
- * cycle): security headers → logger → body parser → sanitizer →
- * static files → session lookup → route → 404 → error handler.
- */
+/** Builds the Express app. The database is passed in so tests can use an in-memory one. */
 export function createApp({ db, logRequests = true }) {
   const app = express();
 
-  // Railway (and most hosts) sit behind a proxy. Trusting one hop lets
-  // req.ip be the visitor's address, which the login rate limiter needs.
+  // Behind Railway's proxy: trust one hop so req.ip is the visitor's address.
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
-  // Third-party middleware: helmet sets security headers. The Content
-  // Security Policy only allows scripts, styles, fonts and images from
-  // this site itself. Every font and script is self-hosted, so if
-  // anything ever injected a <script src="https://evil..."> the browser
-  // would refuse to run it.
+  // Security headers; scripts, styles, fonts and images only from this site.
   app.use(
     helmet({
       contentSecurityPolicy: {
@@ -61,8 +48,7 @@ export function createApp({ db, logRequests = true }) {
   // Custom middleware: one log line per request.
   if (logRequests) app.use(createRequestLogger({ toFile: process.env.NODE_ENV !== 'test' }));
 
-  // Built-in middleware: parse JSON request bodies (capped, so a giant
-  // body can't eat the server's memory).
+  // Parse JSON bodies, capped at 50 KB.
   app.use(express.json({ limit: '50kb' }));
   app.use(sanitizeBody);
 
@@ -76,7 +62,7 @@ export function createApp({ db, logRequests = true }) {
   app.use(express.static(path.join(ROOT, 'public'), { extensions: ['html'], maxAge: '1h' }));
   app.use('/fonts/archivo', express.static(fontDir('archivo'), { maxAge: '30d', immutable: true }));
   app.use('/fonts/atkinson', express.static(fontDir('atkinson-hyperlegible-next'), { maxAge: '30d', immutable: true }));
-  // The architecture page lives in docs/ (as the course requires) and is served from the app too.
+  // Architecture page, served from docs/.
   app.get('/architecture', (req, res) => res.sendFile(path.join(ROOT, 'docs', 'architecture.html')));
   app.get(['/architecture.css', '/architecture.js'], (req, res) => res.sendFile(path.join(ROOT, 'docs', req.path.slice(1))));
 

@@ -1,23 +1,10 @@
-// Philippine public holidays from Nager.Date (https://date.nager.at), a
-// free API that needs no key. Holidays decide the +30% holiday rate, so
-// this service is built to never take booking down with it:
-//
-//   1. Results are cached per year for 12 hours. The holiday list for a
-//      year almost never changes, and caching keeps us far inside the free
-//      API's fair-use limits.
-//   2. Every call has a 5-second timeout (AbortSignal.timeout).
-//   3. If the API is down and nothing is cached, pricing falls back to the
-//      fixed-date holidays below, and the response says so, rather than
-//      failing the booking.
-//
-// Note: Nager.Date has announced its v3 endpoints end on 31 January 2027.
+// PH holidays from Nager.Date: cached 12 h, 5 s timeout, fixed-date fallback.
 
 const API_BASE = 'https://date.nager.at/api/v3/PublicHolidays';
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const TIMEOUT_MS = 5000;
 
-// Regular holidays that fall on the same date every year. Movable ones
-// (Holy Week, National Heroes Day, Eid) can only come from the API.
+// Fixed-date holidays (movable ones only come from the API).
 const FIXED_PH_HOLIDAYS = [
   ['01-01', "New Year's Day"],
   ['04-09', 'Araw ng Kagitingan'],
@@ -35,9 +22,7 @@ const FIXED_PH_HOLIDAYS = [
 const RETRY_AFTER_FAILURE_MS = 60 * 1000;
 
 const cache = new Map(); // year → { fetchedAt, holidays: [{ date, name }] }
-// year → when the API last failed. While the API is down, every quote
-// would otherwise wait the full 5-second timeout; instead we skip straight
-// to the fallback for a minute, then try the API again.
+// After a failure, skip the API for a minute.
 const recentFailures = new Map();
 
 export class HolidayApiError extends Error {
@@ -81,12 +66,7 @@ export async function fetchPhHolidays(year) {
 
 export const fixedHolidaysFor = (year) => FIXED_PH_HOLIDAYS.map(([monthDay, name]) => ({ date: `${year}-${monthDay}`, name }));
 
-/**
- * Holidays for every year a stay touches, as a Map(date → name) ready for
- * pricing. Never rejects: on API failure it returns the fixed-date list
- * with `degraded: true` so the page can explain why a movable holiday
- * might not be marked.
- */
+/** Holidays for the stay's years as a Map; falls back to fixed dates if the API fails. */
 export async function getHolidayCalendar(years) {
   const holidays = new Map();
   let degraded = false;

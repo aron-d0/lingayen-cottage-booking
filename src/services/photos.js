@@ -1,9 +1,4 @@
-// Sample photos of the cottages and rooms: 4 per unit type, free-licensed,
-// downloaded once from Openverse (Flickr) and Wikimedia Commons, cropped to 3:2
-// and saved as WebP in public/img/units (a large and a small copy).
-// Every photo here is credited on the unit page and in the README, as its
-// licence asks. They show what each type is like; a real resort would
-// upload its own.
+// Sample unit photos (free-licensed, credited in the README), 4 per unit type.
 
 export const PHOTO_LIBRARY = Object.freeze({
   'nipa-kubo-1': {
@@ -331,7 +326,7 @@ export const MAX_PHOTOS = 4;
 export const photoIds = () => Object.keys(PHOTO_LIBRARY);
 export const isKnownPhoto = (id) => Object.hasOwn(PHOTO_LIBRARY, id);
 
-/** The photos of one set, starting from the nth (so units of the same type get different covers). */
+/** Photos of one set, starting from the nth. */
 export function photosForUnit(setName, n = 1, count = 3) {
   const ids = photoIds().filter((id) => PHOTO_LIBRARY[id].set === setName);
   if (!ids.length) return [];

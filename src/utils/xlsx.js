@@ -1,24 +1,6 @@
 import zlib from 'node:zlib';
 
-// A small Excel (.xlsx) writer with no dependencies.
-//
-// An .xlsx file is a zip archive of XML files (the Office Open XML
-// format). We write exactly the parts Excel needs: the workbook, one XML
-// file per sheet, a styles file, and the "content types" and
-// "relationships" files that tie them together. Node already has
-// compression (zlib) and checksums (zlib.crc32), so the zip container is
-// a few dozen lines.
-//
-// Why not a library: the popular one (exceljs) pulls in packages with
-// known security advisories and no fix, and we only need to *write* one
-// kind of report. What this supports is what that report uses:
-//   - text, numbers, dates and formulas (with their computed result, so
-//     previews that don't recalculate still show numbers)
-//   - named cell styles: font, fill, number format, alignment, border
-//   - merged cells, column widths, a frozen header, filter buttons
-//   - conditional formatting (formula rules and data bars)
-//   - drop-down lists (data validation)
-
+// Minimal .xlsx writer (a zip of XML files), no dependencies.
 // ---------- Zip container ----------
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
@@ -94,7 +76,7 @@ export function zip(files, modified = new Date()) {
   return Buffer.concat([...locals, directory, end]);
 }
 
-/** Read a zip written by zip() (or any deflate/stored zip) back into { name: Buffer }. Used by the tests. */
+/** Read a zip back into { name: Buffer } (used by tests). */
 export function unzip(buffer) {
   const endAt = buffer.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   if (endAt < 0) throw new Error('Not a zip file.');
@@ -147,13 +129,7 @@ export function excelDate(iso) {
 
 // ---------- Styles ----------
 
-/**
- * Turn named styles into styles.xml. A style is
- *   { font: { bold, italic, size, color }, fill: 'FFRRGGBB', numFmt: '"₱"#,##0',
- *     align: { horizontal, vertical, wrap }, border: true }
- * and the result maps each name to its index in cellXfs.
- * Conditional-format styles (dxf) are { font: { color, bold }, fill }.
- */
+/** Build styles.xml from named styles. */
 function buildStyles(cellStyles, dxfStyles) {
   const fonts = ['<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>'];
   const fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
@@ -220,12 +196,7 @@ function buildStyles(cellStyles, dxfStyles) {
 
 // ---------- Sheets ----------
 
-/**
- * A cell is null (empty), a string or number, or
- *   { value, formula, style, date: true }
- * `formula` is written without the leading "=". `value` is then the
- * cached result shown until Excel recalculates (which it does on open).
- */
+/** A cell: null, a string or number, or { value, formula, style, date }. */
 function cellXml(ref, cell, styleIndex) {
   if (cell === null || cell === undefined) return '';
   const spec = typeof cell === 'object' ? cell : { value: cell };
@@ -306,11 +277,7 @@ function sheetXml(sheet, styles) {
   );
 }
 
-/**
- * Build a workbook.
- * @param {{ sheets: object[], styles: object, conditionalStyles?: object, title?: string, author?: string }} book
- * @returns {Buffer} the .xlsx file
- */
+/** Build a workbook and return the .xlsx bytes. */
 export function buildWorkbook({ sheets, styles: cellStyles, conditionalStyles = {}, title = '', author = '' }) {
   const styles = buildStyles(cellStyles, conditionalStyles);
   const files = {};

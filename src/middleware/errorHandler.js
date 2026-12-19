@@ -1,15 +1,7 @@
 import path from 'node:path';
 import { HttpError } from '../utils/httpError.js';
 
-// The last stop for every request.
-//
-// notFound: an /api path no route matched gets a JSON 404; anything else
-// (a mistyped page) gets the friendly 404 page.
-//
-// errorHandler: Express recognises an error handler by its FOUR parameters
-// (err, req, res, next). Every error thrown in a route, including a
-// rejected Promise in an async route (Express 5 catches those for us),
-// arrives here and leaves as the same JSON shape: { "error": "message" }.
+// 404 for unknown routes, and one error handler that returns { error }.
 
 export function notFound(req, res) {
   if (req.path.startsWith('/api/')) {
@@ -18,7 +10,7 @@ export function notFound(req, res) {
   res.status(404).sendFile(path.join(process.cwd(), 'public', '404.html'));
 }
 
-// eslint-disable-next-line no-unused-vars -- Express needs all four parameters to treat this as an error handler
+// eslint-disable-next-line no-unused-vars
 export function errorHandler(err, req, res, next) {
   if (err instanceof HttpError) {
     return res.status(err.status).json({ error: err.message, ...(err.details ? { fields: err.details } : {}) });
@@ -36,8 +28,7 @@ export function errorHandler(err, req, res, next) {
     return res.status(429).json({ error: err.message });
   }
 
-  // Anything else is a bug. Log the details for us; tell the user only
-  // that it failed. Stack traces and SQL never go to the browser.
+  // Unexpected errors: log them, send a generic message.
   console.error(`[error] ${req.method} ${req.originalUrl}:`, err);
   res.status(500).json({ error: 'Something went wrong on our side. Please try again; if it keeps happening, contact the resort.' });
 }

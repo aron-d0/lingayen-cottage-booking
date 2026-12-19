@@ -5,16 +5,7 @@ import { addDays } from '../utils/dates.js';
 import { buildWorkbook } from '../utils/xlsx.js';
 import { STATUS_LABELS, STAY_STATUSES } from './bookingRules.js';
 
-// The owner's bookings export as a formatted Excel workbook. It follows
-// the layout of a well-made school scheduling sheet: a title, a row of
-// live counts worked out by formulas, a colour key, a dark header row
-// that stays put while you scroll, rows coloured by status, a drop-down
-// for the status, and a second sheet that totals the first.
-//
-// Everything that can be a formula is one (days, balance, every count
-// and total), so if the owner corrects a status or an amount in Excel
-// the totals and colours follow. The computed results are stored too, so
-// file previews that don't recalculate still show the right numbers.
+// Bookings export as a formatted Excel workbook: counts, colour key, status colours and formulas.
 
 const EXPORT_DIR = path.join(process.cwd(), 'exports');
 const FIRST_DATA_ROW = 7; // rows 1–5: title, subtitle, counts, colour key, gap; row 6: header
@@ -62,7 +53,7 @@ const CONDITIONAL = {
   owed: { font: { color: 'FFC00000', bold: true } },
 };
 
-/** The bookings that overlap the range, with what each has been paid. Shared by the CSV and Excel exports. */
+/** Bookings overlapping the range, with amounts paid. */
 export function bookingsInRange(db, { from, to }) {
   return all(
     db,
@@ -151,14 +142,13 @@ function bookingsSheet(rows, { from, to, exportedAt }) {
       { value: row.guests, style: 'number' },
       { value: row.total_amount, style: 'peso' },
       { value: row.amount_paid, style: 'peso' },
-      // A cancelled, no-show or lapsed booking owes nothing more; change the status and this follows.
+      // Cancelled, no-show and expired bookings owe nothing.
       { formula: `IF(OR(${owedLabels.replaceAll('{r}', r)}),0,K${r}-L${r})`, value: balanceOf(row), style: 'peso' },
     ];
   });
   if (!rows.length) sheetRows[FIRST_DATA_ROW - 1] = [{ value: 'No bookings overlap this range.', style: 'subtitle' }];
 
-  // Totals under the table. SUBTOTAL skips rows hidden by a filter, so
-  // filtering to "Confirmed" or one unit totals just those.
+  // SUBTOTAL ignores rows hidden by a filter.
   const totalRow = last + 2;
   sheetRows[totalRow - 1] = [
     { value: 'Shown rows', style: 'total' },
@@ -228,7 +218,7 @@ function perUnitSheet(rows, units) {
   ];
   stats.forEach((unit, i) => {
     const r = i + 2;
-    // A stay is a confirmed, checked-in or checked-out booking; one COUNTIFS per status, added up.
+    // Stays = confirmed, checked-in or checked-out bookings.
     const byStatus = (fn, extra) =>
       stayLabels.map((label) => `${fn}(${extra ? `${extra},` : ''}${range('C')},$A${r},${range('B')},"${label}")`).join('+');
     sheetRows.push([
@@ -304,7 +294,7 @@ export async function buildBookingsWorkbook(db, { from, to }, exportedAt) {
   const rows = await bookingsInRange(db, { from, to });
   const unitRows = await all(db, 'SELECT code, name, kind, is_active FROM units ORDER BY code');
   const inRange = new Set(rows.map(unitLabel));
-  // Every active unit appears, so a unit with no bookings shows up as a zero rather than vanishing.
+  // Include every active unit, even with no bookings.
   const units = unitRows
     .map((unit) => ({ label: `${unit.code} ${unit.name}`, kind: unit.kind, active: unit.is_active === 1 }))
     .filter((unit) => unit.active || inRange.has(unit.label));
@@ -317,7 +307,7 @@ export async function buildBookingsWorkbook(db, { from, to }, exportedAt) {
   });
 }
 
-/** Write exports/bookings_<from>_to_<last day>.xlsx (kept as a record, like the CSV) and return its path. */
+/** Save the workbook in exports/ and return its path. */
 export async function exportBookingsXlsx(db, { from, to }, exportedAt) {
   const file = await buildBookingsWorkbook(db, { from, to }, exportedAt);
   await mkdir(EXPORT_DIR, { recursive: true });

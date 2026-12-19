@@ -4,18 +4,7 @@ import { badRequest } from '../utils/httpError.js';
 import { STAY_STATUSES } from './bookingRules.js';
 import { countOverlapNights, toPercent } from './reportService.js';
 
-// Monthly and yearly statistics for the owner: how each cottage and room
-// is selling, compared with the period before.
-//
-// Three numbers per unit, each with one clear meaning:
-//   days booked  real stays only (confirmed, checked in, checked out),
-//                counted inside the period: a stay from Jan 30 to Feb 2
-//                gives January 2 days and February 1
-//   bookings     those stays that start (check in) in the period
-//   revenue      money actually paid in during the period (by paid date,
-//                Manila time), whatever the stay's dates. The same rule as
-//                "Income received" on the report, so the two always agree.
-// Occupancy = days booked ÷ days in the period.
+// Monthly and yearly stats: days booked, bookings and revenue per unit, compared with the period before.
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 

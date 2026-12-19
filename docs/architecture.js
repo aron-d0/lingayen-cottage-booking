@@ -1,5 +1,4 @@
-// Light/dark toggle for the architecture page. Follows the OS setting
-// first, and remembers the choice (shared with the main app's toggle).
+// Light/dark toggle, shared with the app.
 const root = document.documentElement;
 const button = document.getElementById('theme-toggle');
 let stored = null;
@@ -21,8 +20,7 @@ button.addEventListener('click', () => {
   label();
 });
 
-// In the deployed app, ask the server whether Xendit test mode is switched on,
-// so the Xendit box shows its real status (Live vs Inactive).
+// Show whether Xendit test mode is on.
 if (location.protocol.startsWith('http')) {
   fetch('/api/payments/online/status')
     .then((response) => (response.ok ? response.json() : null))

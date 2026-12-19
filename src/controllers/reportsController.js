@@ -15,8 +15,7 @@ function monthWindow(today) {
 function reportRange(query) {
   const defaults = monthWindow(todayInManila());
   const from = query.from ?? defaults.from;
-  // The "to" a person picks is the last day they want included; reports
-  // work with an exclusive end, like a check-out date, so add one day.
+  // Make the end date inclusive.
   const to = query.to ? addDays(query.to, 1) : defaults.to;
   if (to <= from) throw badRequest('The end date must be on or after the start date.');
   if (to > addDays(from, 366)) throw badRequest('Reports can cover up to one year at a time.');

@@ -2,13 +2,12 @@ import { get, query } from '../api.js';
 import { initPage } from '../layout.js';
 import { $, field, formatDate, formatDateTime, h, peso, showEmpty, showError, showLoading, stayRange, statusBadge, todayManila } from '../ui.js';
 
-// Front desk: who checks in, checks out and is staying today, plus a
-// searchable list of every booking, newest booking first.
+// Front desk: today's check-ins, check-outs, guests staying, and all bookings.
 
 await initPage({ roles: ['staff', 'owner'] });
 const main = $('main');
 const PAGE_SIZE = 20;
-// Cancelled, no-show and expired bookings owe nothing; showing their "balance" in red would mislead.
+// Cancelled, no-show and expired bookings owe nothing.
 const isClosed = (booking) => ['cancelled', 'no_show', 'expired'].includes(booking.status);
 // Made today (Manila time): marked New so fresh bookings stand out.
 const manilaDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' });
@@ -95,7 +94,7 @@ async function loadBoard() {
     const due = (booking) =>
       booking.balance > 0 ? h('span', { class: 'money money-due' }, `${peso(booking.balance)} due`) : statusBadge('paid', 'Paid');
     board.replaceChildren(
-      // Bookings whose check-in date is today and are not checked in yet: open one and press Check in.
+      // Check-ins due today.
       miniList('Checking in today', data.arrivals, 'No check-ins due today.', (booking) => statusBadge(booking.status, booking.statusLabel)),
       // Guests checked in whose check-out date is today (or already passed).
       miniList('Checking out today', data.departures, 'No check-outs due today.', due),

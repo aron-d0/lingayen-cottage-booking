@@ -2,9 +2,7 @@ import { all, get, run, nowIso } from '../db/client.js';
 import { badRequest, conflict, notFound } from '../utils/httpError.js';
 import { isKnownPhoto, photoList } from './photos.js';
 
-// Cottages and rooms ("units"). Both are booked the same way, check-in date
-// to check-out date, and charged per day at the unit's base rate. Each has
-// up to four photos from the photo library (services/photos.js).
+// Cottages and rooms.
 
 export const UNIT_KINDS = ['cottage', 'room'];
 
@@ -105,16 +103,11 @@ export async function updateUnit(db, id, input) {
       id,
     ],
   );
-  // A rate change applies to new bookings only. Existing bookings keep the
-  // total they were quoted, because that's the price the guest agreed to.
+  // Rate changes apply to new bookings only.
   return getUnit(db, id, { includeInactive: true });
 }
 
-/**
- * Delete a unit, but only if it has never been booked. A unit with booking
- * history is part of past income reports, so deleting it would rewrite
- * history; those are deactivated instead (hidden from guests, kept on record).
- */
+/** Delete a unit only if it was never booked; otherwise deactivate it. */
 export async function deleteUnit(db, id) {
   await getUnit(db, id, { includeInactive: true });
   const { count } = await get(db, 'SELECT COUNT(*) AS count FROM bookings WHERE unit_id = ?', [id]);

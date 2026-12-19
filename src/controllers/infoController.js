@@ -5,12 +5,10 @@ import { fetchPhHolidays, fixedHolidaysFor } from '../services/holidays.js';
 import { getBeachForecast } from '../services/weather.js';
 import { todayInManila } from '../utils/dates.js';
 
-// Public information endpoints: health check, holidays, beach weather, the availability calendar.
+// Health check, holidays, weather and the availability calendar.
 
 let appVersion = 'unknown';
-// Read once at start-up with the callback form of fs.readFile: Node calls
-// the arrow function later, when the file has been read, with
-// (error, contents). The server doesn't wait for it.
+// Read the version from package.json once at start-up.
 readFile(path.join(process.cwd(), 'package.json'), 'utf8', (error, text) => {
   if (error) {
     console.warn(`[health] could not read package.json: ${error.message}`);

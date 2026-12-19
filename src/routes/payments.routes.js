@@ -7,8 +7,7 @@ const router = Router();
 
 router.get('/online/status', payments.status);
 
-// Called by Xendit's servers, not by a browser, so no login: the
-// x-callback-token header is checked inside instead.
+// Called by Xendit, so no log-in; the callback token is checked.
 router.post('/xendit/webhook', payments.xenditWebhook);
 
 router.get(

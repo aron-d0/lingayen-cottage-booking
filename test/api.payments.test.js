@@ -3,10 +3,7 @@ import assert from 'node:assert/strict';
 import { createClient, DEMO, installOfflineFetch, startTestServer } from '../testing/testServer.js';
 import { addDays, todayInManila } from '../src/utils/dates.js';
 
-// Online payments. The two rules that matter most:
-//   1. the amount charged comes from the database, never from the browser
-//   2. a payment is marked paid only after the server hears it from the
-//      provider itself, never because a browser says so
+// Online payments: amount from the database, paid only after the provider confirms.
 
 let server;
 let guest;

@@ -2,17 +2,7 @@ import { badRequest } from '../utils/httpError.js';
 import { parseIsoDate } from '../utils/dates.js';
 import { isEmail, isPhMobile, normalizeEmail, normalizePhone, passwordProblem } from '../utils/validators.js';
 
-// Request validation middleware. Each route declares what it accepts:
-//
-//   validate({ body: { checkIn: { type: 'date', required: true, label: 'Check-in' } } })
-//
-// and this middleware:
-//   • rejects the request with 400 and a message naming the field when something is wrong
-//   • converts query-string numbers ("3") into real numbers
-//   • keeps ONLY the declared fields, so a request can't sneak in extra
-//     ones like { "role": "owner" } or { "totalAmount": 1 }
-//
-// The cleaned values land on req.valid.body / req.valid.query / req.valid.params.
+// Validates body, query and params against each route's rules and keeps only declared fields.
 
 function checkField(value, rule) {
   const label = rule.label;

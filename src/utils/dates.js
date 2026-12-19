@@ -1,10 +1,4 @@
-// Date helpers for stay ranges. These are deliberately synchronous, pure
-// functions: they only do arithmetic on strings already in memory, so
-// there is nothing to wait for and nothing that could block the server.
-//
-// All booking dates are plain calendar dates ("2026-12-24") with no time
-// or timezone. Doing the math in UTC avoids the classic bug where a
-// local-time Date shifts a day across a DST or timezone boundary.
+// Date helpers. Dates are YYYY-MM-DD strings; math is done in UTC.
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -13,8 +7,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export function parseIsoDate(value) {
   if (typeof value !== 'string' || !ISO_DATE.test(value)) return null;
   const date = new Date(`${value}T00:00:00Z`);
-  // new Date('2026-02-31') rolls over to March 3rd instead of failing, so
-  // compare the round trip to reject impossible dates.
+  // Reject impossible dates like 2026-02-31.
   return Number.isNaN(date.getTime()) || toIsoDate(date) !== value ? null : date;
 }
 
@@ -39,11 +32,7 @@ export function eachNight(checkIn, checkOut) {
   return nights;
 }
 
-/**
- * Two stays overlap when each starts before the other ends. Check-out day
- * is free for the next guest, so 24→26 and 26→28 do NOT overlap: that
- * same-day turnover is normal for a resort.
- */
+/** Check-out day is free for the next guest, so back-to-back stays don't overlap. */
 export function rangesOverlap(a, b) {
   return a.checkIn < b.checkOut && b.checkIn < a.checkOut;
 }

@@ -6,8 +6,7 @@ import { idParam, validate } from '../middleware/validate.js';
 import { BOOKING_STATUSES } from '../services/bookingRules.js';
 import { PAYMENT_METHODS } from '../services/paymentService.js';
 
-// Every booking route needs a logged-in user. Guests are limited to their
-// own bookings inside the service (they get 404 for anyone else's).
+// All booking routes need a log-in; guests only see their own.
 const router = Router();
 router.use(requireAuth);
 

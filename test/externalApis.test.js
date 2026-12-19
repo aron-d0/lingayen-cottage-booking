@@ -4,9 +4,7 @@ import { clearHolidayCache, fetchPhHolidays, getHolidayCalendar, HolidayApiError
 import { beachOutlook, clearWeatherCache, describeWeatherCode, getBeachForecast, toForecastDays } from '../src/services/weather.js';
 import { createInvoice, getInvoice, isValidCallbackToken } from '../src/services/xendit.js';
 
-// Every external API call here is replaced with mock.method(globalThis,
-// 'fetch', ...), so these tests run offline, give the same answer every
-// time, and can simulate failures (timeouts, 500s) on demand.
+// fetch is mocked so these run offline.
 
 const jsonResponse = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 

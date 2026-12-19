@@ -3,23 +3,15 @@ import path from 'node:path';
 import { createClient } from '@libsql/client';
 import { migrate } from './schema.js';
 
-// The database is SQLite, reached through @libsql/client. Its API is
-// asynchronous (every query returns a Promise), so a slow disk never
-// freezes the server: while one request waits on the database, Node keeps
-// answering others. That is the reason this driver was chosen over the
-// synchronous SQLite drivers.
+// SQLite through @libsql/client (async).
 
-/**
- * Open the database, make sure its folder exists, turn on foreign keys and
- * create any missing tables. `url` is "file:path/to.db" or ":memory:" (tests).
- */
+/** Open the database, enable foreign keys and create tables. */
 export async function openDatabase(url) {
   if (url.startsWith('file:')) {
     await mkdir(path.dirname(url.slice('file:'.length)), { recursive: true });
   }
   const db = createClient({ url });
-  // SQLite ships with foreign-key enforcement OFF for backwards
-  // compatibility; without this a booking could point at a deleted cottage.
+  // Foreign keys are off by default in SQLite.
   await db.execute('PRAGMA foreign_keys = ON');
   await migrate(db);
   return db;

@@ -1,9 +1,7 @@
 import { initPage } from '../layout.js';
 import { $, h } from '../ui.js';
 
-// The course's "AI slop vs. engineered" comparison (requirement section 8):
-// the same main screen and the same booking feature, before and after.
-// The slop version lives in ai-slop/ in the repository and is never deployed.
+// AI slop vs. engineered comparison page.
 
 await initPage();
 const main = $('main');

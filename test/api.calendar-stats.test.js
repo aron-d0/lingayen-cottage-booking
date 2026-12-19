@@ -4,8 +4,7 @@ import { createClient, DEMO, startTestServer } from '../testing/testServer.js';
 import { addDays, todayInManila } from '../src/utils/dates.js';
 import { unzip } from '../src/utils/xlsx.js';
 
-// The features added after the panel: the availability calendar, unit
-// photos, the "Popular" tag, monthly and annual stats, and the Excel export.
+// Calendar, photos, Popular tag, stats and the Excel export.
 
 let server;
 let guest;

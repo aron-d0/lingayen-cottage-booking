@@ -1,16 +1,7 @@
 import { config } from '../config.js';
 import { HttpError } from '../utils/httpError.js';
 
-// A 7-day beach outlook for Lingayen from Open-Meteo
-// (https://open-meteo.com), a free forecast API that needs no key.
-// Guests see it next to the dates they're booking.
-//
-// This module is written with a .then() / .catch() / .finally() chain on
-// purpose (the rest of the app uses async/await), to show both Promise
-// styles side by side:
-//   .then()    turns the HTTP response into our own small objects
-//   .catch()   serves the last good forecast if the API fails
-//   .finally() clears the "request in flight" marker either way
+// 7-day Lingayen beach forecast from Open-Meteo (uses .then/.catch/.finally).
 
 const CACHE_TTL_MS = 30 * 60 * 1000; // forecasts update hourly; 30 minutes is plenty fresh
 const TIMEOUT_MS = 5000;
@@ -35,10 +26,7 @@ export function describeWeatherCode(code) {
   return 'Thunderstorm';
 }
 
-/**
- * Is it a good beach day? Thunderstorms or strong wind (rough water) are a
- * no; a high chance of rain is iffy; anything else is good.
- */
+/** Good, fair or poor beach day. */
 export function beachOutlook({ weatherCode, rainChance, windKph }) {
   if (weatherCode >= 95 || windKph >= 40) return 'poor';
   if (rainChance >= 60 || windKph >= 28) return 'fair';
@@ -56,7 +44,7 @@ function forecastUrl() {
   return `https://api.open-meteo.com/v1/forecast?${params}`;
 }
 
-/** Open-Meteo returns parallel arrays (time[], weather_code[], ...); turn them into one object per day. */
+/** Turn Open-Meteo's arrays into one object per day. */
 export function toForecastDays(daily) {
   return daily.time.map((date, i) => {
     const day = {

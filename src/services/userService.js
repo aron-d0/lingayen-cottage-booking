@@ -4,20 +4,11 @@ import { all, get, run, nowIso } from '../db/client.js';
 import { conflict, forbidden, notFound, unauthorized, badRequest } from '../utils/httpError.js';
 import { hashToken, newSessionToken } from '../utils/codes.js';
 
-// Accounts and log-in sessions.
-//
-// Passwords are hashed with bcrypt (salted, deliberately slow), so the
-// database never holds a password, only a hash that can't be reversed.
-// The async bcrypt.hash()/compare() are used instead of the *Sync
-// versions: hashing takes ~70 ms of CPU, and the async versions let Node
-// keep serving other requests in the meantime.
+// Accounts and sessions. Passwords are hashed with bcrypt.
 
 export const ROLES = ['owner', 'staff', 'guest'];
 
-// A real bcrypt hash of a random throwaway password. When someone logs in
-// with an email that doesn't exist we still run bcrypt.compare against
-// this, so "no such account" takes as long as "wrong password" and
-// response timing can't be used to discover which emails are registered.
+// Dummy hash so unknown emails take as long as wrong passwords.
 const DUMMY_HASH = '$2b$10$05n0bfSyvSdPxhGtsSo/aO3aM7zvp.5mNwkRWNbpLEGm9mwadoMM6';
 
 export const toUserDto = (row) => ({
@@ -74,7 +65,7 @@ export async function createSession(db, userId) {
   return { token, expiresAt };
 }
 
-/** The logged-in user for a session token, or null if the token is unknown, expired, or the account is deactivated. */
+/** The user for a session token, or null. */
 export async function findSessionUser(db, token) {
   if (!token) return null;
   const row = await get(
@@ -108,12 +99,7 @@ export async function listUsers(db, { role, q, limit = 50, offset = 0 }) {
   return { users: rows.map(toUserDto), total };
 }
 
-/**
- * Owner-only account management: details (name, email, mobile), a new
- * password, role, and active/deactivated. Only the fields sent change.
- * A new password logs that person out everywhere, except the owner's own
- * browser when they change their own password.
- */
+/** Owner edits an account. A new password logs that person out everywhere. */
 export async function updateUser(db, actor, id, { isActive, role, name, email, phone, password, passwordConfirm }, currentToken = null) {
   const target = await getUser(db, id);
   if ((password !== undefined || passwordConfirm !== undefined) && password !== passwordConfirm) {
@@ -141,7 +127,7 @@ export async function updateUser(db, actor, id, { isActive, role, name, email, p
     // Log a deactivated account out everywhere, immediately.
     await run(db, 'DELETE FROM sessions WHERE user_id = ?', [id]);
   } else if (passwordHash) {
-    // Anyone still logged in with the old password is logged out (but not the owner doing this, if it's their own).
+    // Log out other sessions after a password change.
     await run(db, 'DELETE FROM sessions WHERE user_id = ? AND token_hash IS NOT ?', [id, currentToken ? hashToken(currentToken) : null]);
   }
   return getUser(db, id);

@@ -1,6 +1,4 @@
-// Pictures of a unit: its cover photo (from the photo library, see
-// src/services/photos.js), or a simple line drawing of a cottage or room
-// when a unit has no photos yet (one the owner just added, say).
+// Unit pictures: the cover photo, or a line drawing when there are none.
 
 const SHAPES = {
   cottage:
@@ -25,7 +23,7 @@ export function unitArt(kind) {
   return wrap;
 }
 
-/** The unit's cover photo for a card, or the drawing if it has none. Small file, loaded lazily. */
+/** Cover photo for a card, or the drawing. */
 export function unitCover(unit) {
   const photo = unit.photos?.[0] ?? unit.cover;
   if (!photo) return unitArt(unit.kind);
@@ -44,7 +42,7 @@ export function unitCover(unit) {
   return wrap;
 }
 
-/** "Sample photo: burgermac, CC BY 2.0", linked to the source and the licence, as the licences ask. */
+/** Photo credit with links to the source and licence. */
 export function photoCredit(photo) {
   const line = document.createElement('small');
   line.className = 'photo-credit';

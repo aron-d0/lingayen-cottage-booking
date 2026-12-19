@@ -2,9 +2,7 @@ import { get, post, query } from '../api.js';
 import { initPage } from '../layout.js';
 import { $, h, params, peso, showError, showLoading, toast, withBusy } from '../ui.js';
 
-// Stand-in checkout used only when no Xendit test keys are configured
-// (e.g. running locally on a teammate's laptop). It goes through the same
-// server code path as a real payment, and says loudly that it is simulated.
+// Simulated checkout, used when no Xendit keys are set.
 
 await initPage({ roles: ['guest'] });
 const main = $('main');

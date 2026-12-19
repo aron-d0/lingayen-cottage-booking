@@ -11,8 +11,7 @@ const booking = (overrides = {}) => ({
   ...overrides,
 });
 
-// Every (from, to) pair: allowed exactly when TRANSITIONS lists it. This
-// sweep catches any accidental edit to the workflow table.
+// Every (from, to) pair matches TRANSITIONS.
 describe('canTransition: every status pair', () => {
   for (const from of BOOKING_STATUSES) {
     for (const to of BOOKING_STATUSES) {

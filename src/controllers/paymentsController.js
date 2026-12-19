@@ -51,7 +51,7 @@ export async function completeSimulated(req, res) {
   res.json({ payment: await completeSimulatedPayment(req.db, req.user, req.valid.params.id, req.valid.body.outcome) });
 }
 
-/** Xendit calls this; there is no logged-in user, so the callback token is the authentication. */
+/** Xendit webhook; the callback token is checked in the service. */
 export async function xenditWebhook(req, res) {
   const result = await handleXenditWebhook(req.db, { callbackToken: req.get('x-callback-token'), body: req.body });
   res.json(result);

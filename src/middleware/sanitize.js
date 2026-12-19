@@ -1,9 +1,4 @@
-// Strips invisible characters that have no business in a form field but
-// slip in through copy-paste from old documents or buggy mobile keyboards:
-// null and control bytes, zero-width spaces, and the right-to-left
-// override marks that can make "evil.exe" display as "exe.live". They pass
-// every visible check, so they're removed before validation even sees the
-// input. Passwords are left exactly as typed.
+// Remove invisible control characters from input (passwords untouched).
 
 const INVISIBLE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F​-‏‪-‮⁦-⁩﻿]/g;
 const UNTOUCHED_KEYS = new Set(['password', 'currentPassword']);

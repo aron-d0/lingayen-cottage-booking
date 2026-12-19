@@ -7,14 +7,7 @@ import { PRICING_RULES } from './pricing.js';
 import { roundPeso } from '../utils/money.js';
 import { listUnits } from './unitService.js';
 
-// The general availability calendar: for each date, which holiday it is
-// (and so the holiday rate) and how many cottages and rooms are still
-// free, plus each unit's booked dates for the week grid.
-//
-// "Booked" means exactly what booking checks: a booking that still holds
-// its dates (holdsDates), so a lapsed unpaid booking shows as free here
-// just as it would let a new guest book. Guest details never leave the
-// server; the calendar only says a date is taken.
+// Availability calendar: holidays and free units per date, plus booked ranges.
 
 export const CALENDAR_MAX_DAYS = 42; // six weeks: one month view
 

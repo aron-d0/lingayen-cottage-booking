@@ -3,11 +3,7 @@ import { unitCover } from '../art.js';
 import { initPage } from '../layout.js';
 import { $, addDays, field, formatDate, h, KIND_LABELS, params, peso, showError, showLoading, todayManila } from '../ui.js';
 
-// The availability calendar: every date with its holiday and how many
-// cottages and rooms are still free (month view), or each unit's free and
-// booked days side by side (week view). Click a day to see what's free
-// and book it. All the counting is done on the server (calendarService.js);
-// this page only draws it.
+// Availability calendar: month and week views. The server does the counting.
 
 await initPage();
 const main = $('main');

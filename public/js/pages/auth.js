@@ -8,7 +8,7 @@ const isRegister = window.location.pathname.startsWith('/register');
 const user = await initPage();
 const main = $('main');
 
-/** Only follow ?next= to a page on this site, never to another domain (open-redirect protection). */
+/** Only redirect to pages on this site. */
 function nextUrl(role) {
   const next = params().get('next');
   return next && next.startsWith('/') && !next.startsWith('//') ? next : (HOME_FOR_ROLE[role] ?? '/');
@@ -46,9 +46,7 @@ const switchLink = isRegister
 
 const form = h('form', { novalidate: true }, fields, h('div', { class: 'btn-row' }, submit));
 
-// One-click sample log-ins (log-in page only). Each button fills in that
-// account's e-mail and password, then submits the form, so it goes through
-// exactly the same log-in as typing them by hand. Sample accounts only.
+// Sample log-in buttons: fill in the form and submit it.
 const SAMPLE_ACCOUNTS = [
   ['Owner', 'owner@baybay.test', 'owner1234'],
   ['Front desk', 'staff@baybay.test', 'staff1234'],
